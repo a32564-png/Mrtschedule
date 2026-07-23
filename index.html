@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>換班小幫手 v3.5</title>
+    <title>換班小幫手 v3.6</title>
     
     <link class="manifest" href="manifest.json">
     <meta name="theme-color" content="#1b759a">
@@ -55,7 +55,7 @@
             <div class="p-3 flex items-center justify-between text-white cursor-default">
                 <div class="flex items-center gap-2">
                     <span class="text-xl">📋</span>
-                    <h1 class="text-lg font-black tracking-wide">換班小幫手 (v3.5)</h1>
+                    <h1 class="text-lg font-black tracking-wide">換班小幫手 (v3.6)</h1>
                 </div>
                 <button onclick="window.toggleFontSize()" class="p-1.5 bg-white/20 rounded-lg active:scale-90 transition flex items-center justify-center shadow-sm border border-white/10">
                     <span class="font-black text-sm tracking-wider px-1">Aa</span>
@@ -780,7 +780,6 @@
 
             if (!hasPDF && !hasEXCEL) { showToast("⚠️ 此月份已無有效資料", true); return; }
 
-            // 💡 決定優先顯示哪一個版本 (依據上傳時間 timestamp 判斷)
             let preferredType = window.currentViewType;
             if (hasPDF && hasEXCEL) {
                 const pdfTime = pdfData.timestamp || 0;
@@ -1016,7 +1015,6 @@
         };
         window.closeModal = () => document.getElementById('shiftModal').classList.add('hidden');
 
-        // ========== 釘選口袋名單 (靜態小卡片) ==========
         window.addPinTag = async (d, empName, currentShift) => {
             if(!window.currentUser || !window.currentYear) return;
             const docId = `${window.currentYear}-${window.currentMonth}-${d}-${empName}`;
@@ -1133,7 +1131,7 @@
             document.getElementById('swapConfirmModal').classList.remove('hidden');
         };
 
-        // ========== PDF 解析引擎 (更新職務抓取) ==========
+        // ========== V3.6 PDF 網格尺標解析引擎 (已修復尾部加班時數漏洞) ==========
         window.handlePdfSelect = (e) => {
             const f = e.target.files[0]; if (!f) return;
             window.selectedPdfFile = f; document.getElementById('pdfFileNameDisplay').innerText = `📄 已選擇：${f.name}`;
@@ -1143,15 +1141,15 @@
 
         window.startPdfUpload = async () => {
             if (!window.selectedPdfFile) return;
-            const btn = document.getElementById('pdfUploadBtn'); btn.disabled = true; btn.innerText = "⏳ 解析中...";
+            const btn = document.getElementById('pdfUploadBtn'); btn.disabled = true; btn.innerText = "⏳ 網格尺標解析中...";
             btn.className = "w-full bg-gray-400 text-white font-bold py-3 rounded-xl shadow-inner cursor-wait text-sm";
-            showToast("⏳ 正在執行 PDF 網格解析...");
+            showToast("⏳ 正在執行高精度 X-Grid 解析...");
 
             try {
                 const targetFileName = window.selectedPdfFile.name;
                 const buf = await window.selectedPdfFile.arrayBuffer(); 
                 window.pdfDocument = await pdfjsLib.getDocument({ data: buf }).promise;
-                await buildDbAndSyncPDF(targetFileName);
+                await buildDbAndSyncPDFv36(targetFileName); 
                 document.getElementById('pdfFileNameDisplay').innerText = "點擊選擇 PDF 檔案";
                 window.selectedPdfFile = null; btn.innerText = "確認上傳並解析";
                 btn.className = "w-full bg-gray-300 text-white font-bold py-3 rounded-xl transition shadow-sm cursor-not-allowed text-sm";
@@ -1162,9 +1160,10 @@
             }
         };
 
-        async function buildDbAndSyncPDF(fileNameString) {
+        async function buildDbAndSyncPDFv36(fileNameString) {
             window.allEmployees = [];
-            const skip = ["早場", "早塔", "午場", "午塔", "夜場", "夜塔", "日段", "日副", "段長", "副段", "約休", "日間", "家庭", "備註", "春節", "國假", "特休"];
+            const skipNames = ["早場", "早塔", "午場", "午塔", "夜場", "夜塔", "日段", "日副", "段長", "副段", "約休", "日間", "家庭", "備註", "春節", "國假", "特休", "專員", "行車", "第一", "車務", "中心", "新店", "輪班表", "實際", "預計", "日期", "姓名", "資深", "星期", "號"];
+            
             let dateFound = false;
 
             const fileMatch1 = fileNameString.match(/(11\d)(0[1-9]|1[0-2])/);
@@ -1179,101 +1178,143 @@
 
             for (let pageNum = 1; pageNum <= window.pdfDocument.numPages; pageNum++) {
                 const p = await window.pdfDocument.getPage(pageNum); const c = await p.getTextContent();
+                
                 let pageItems = c.items.map(it => ({ text: it.str.trim(), x: it.transform[4], y: it.transform[5] })).filter(it => it.text);
                 
-                pageItems.sort((a, b) => {
-                    if (Math.abs(a.y - b.y) > 12) return b.y - a.y; 
-                    if (Math.abs(a.x - b.x) > 2) return a.x - b.x; 
-                    return b.y - a.y; 
-                });
-
+                // 1. 全文年月辨識
                 if (!dateFound) {
-                    for (let obj of pageItems) {
-                        const m = obj.text.match(/(\d+)\s*年\s*(\d+)\s*月/);
-                        if (m) { 
-                            let y = parseInt(m[1]); window.currentYear = y < 1911 ? y + 1911 : y; 
-                            window.currentMonth = parseInt(m[2]); 
-                            window.daysInMonth = new Date(window.currentYear, window.currentMonth, 0).getDate(); 
-                            dateFound = true; break; 
-                        }
+                    let fullText = pageItems.map(it => it.text).join("");
+                    const m = fullText.match(/(\d{2,3})年(\d{1,2})月/);
+                    if (m) { 
+                        let y = parseInt(m[1]); window.currentYear = y < 1911 ? y + 1911 : y; 
+                        window.currentMonth = parseInt(m[2]); 
+                        window.daysInMonth = new Date(window.currentYear, window.currentMonth, 0).getDate(); 
+                        dateFound = true; 
                     }
                 }
 
+                if (!dateFound) continue;
+
+                // 2. 建立 X-Grid 尺標
+                let xGrid = [];
+                for (let i = 1; i <= window.daysInMonth; i++) {
+                    let dateMarker = pageItems.find(it => it.text === `${window.currentMonth}/${i}` || it.text === `${i}` || it.text === ` ${i} ` || it.text === `${window.currentMonth}/${i} `);
+                    if (dateMarker) {
+                        xGrid.push({ day: i, x: dateMarker.x });
+                    }
+                }
+                
+                if (xGrid.length < window.daysInMonth * 0.5) {
+                    console.warn(`第 ${pageNum} 頁找不到足夠的日期尺標，跳過本頁。`);
+                    continue;
+                }
+                
+                xGrid.sort((a, b) => a.x - b.x);
+                let rightBoundary = xGrid[xGrid.length - 1].x + 25; // 縮緊極限右邊界
+
+                // 3. 找出頁腳邊界 (避開備註區域)
+                let bottomBoundary = -9999;
+                let footerMarker = pageItems.find(it => it.text.includes("依勞動契約") || it.text.includes("備註") || it.text.includes("國定假日") || it.text.includes("調移後之國定假日"));
+                if (footerMarker) bottomBoundary = footerMarker.y + 20;
+
+                // 4. 動態列分割 (容許度縮緊至 6px 防黏合)
+                pageItems.sort((a, b) => {
+                    if (Math.abs(a.y - b.y) > 6) return b.y - a.y; 
+                    return a.x - b.x; 
+                });
+
                 let rows = []; let currentRow = []; let currentY = null;
                 for (let obj of pageItems) {
+                    if (obj.y < bottomBoundary) continue; 
+                    if (obj.x > rightBoundary) continue;  
+
                     if (currentY === null) { currentY = obj.y; currentRow.push(obj); } 
-                    else if (Math.abs(obj.y - currentY) <= 12) { currentRow.push(obj); } 
+                    else if (Math.abs(obj.y - currentY) <= 6) { currentRow.push(obj); } 
                     else { rows.push(currentRow); currentRow = [obj]; currentY = obj.y; }
                 }
                 if (currentRow.length > 0) rows.push(currentRow);
 
                 for (let row of rows) {
+                    row.sort((a, b) => a.x - b.x); 
+                    
                     let nameIdx = -1; let empName = "";
-                    for (let i = 0; i < row.length; i++) {
-                        let t = row[i].text; let parts = t.split(/\s+/); let lastPart = parts[parts.length - 1]; 
-                        // 💡 名字寬容度提升
-                        if (/^[\u4e00-\u9fa5]{2,5}$/.test(lastPart) && !skip.includes(lastPart) && !/^(早|午|夜|休|R|C|5|6|7|動|日)/.test(lastPart)) {
-                            if (parts.length > 1) {
-                                row.splice(i, 1); for (let p = 0; p < parts.length; p++) { row.splice(i + p, 0, { text: parts[p], x: row[i]?row[i].x:0, y: row[i]?row[i].y:0 }); }
-                                nameIdx = i + parts.length - 1; 
-                            } else { nameIdx = i; }
-                            empName = lastPart; break;
+                    for (let i = 0; i < Math.min(row.length, 6); i++) { 
+                        let t = row[i].text.replace(/\s+/g, ''); 
+                        if (/^[\u4e00-\u9fa5]{2,5}$/.test(t) && !skipNames.some(skip => t.includes(skip))) {
+                            nameIdx = i;
+                            empName = t;
+                            break;
                         }
                     }
 
                     if (nameIdx !== -1) {
-                        let tags = []; let displayId = "無"; let role = "其他"; // 💡 預設改為其他
+                        let tags = []; let displayId = "無"; let role = "其他"; 
                         for (let j = 0; j < nameIdx; j++) {
-                            let preText = row[j].text;
+                            let preText = row[j].text.replace(/\s+/g, '');
                             if (/^[A-Za-z]?\d{1,6}$/.test(preText)) { 
                                 tags.push(preText.toLowerCase()); 
-                                if (preText.length >= 1 && preText.length <= 4) displayId = preText; 
+                                if (preText.length >= 1 && preText.length <= 5) displayId = preText; 
                             }
-                            
-                            // 💡 職務判定：加入「其他」支援
                             if (preText.includes("早")) role = "早";
                             else if (preText.includes("午")) role = "午";
                             else if (preText.includes("夜")) role = "夜";
-                            else if (/(段長|副段|督導|調度|專員|站長)/.test(preText)) role = "其他";
                         }
                         if (displayId === "無" && tags.length > 0) displayId = tags[0]; 
 
-                        let shifts = []; let k = nameIdx + 1;
-                        let allShiftTexts = []; let cellGroups = []; let lastX = -999;
-                        for (let tIdx = k; tIdx < row.length; tIdx++) {
-                            let item = row[tIdx]; if (!item.text.trim()) continue;
-                            if (Math.abs(item.x - lastX) < 18) { cellGroups[cellGroups.length - 1].push(item.text.trim()); } 
-                            else { cellGroups.push([item.text.trim()]); lastX = item.x; }
+                        let shiftsArray = Array(window.daysInMonth).fill(null).map(() => ({ display: "X", isMissing: true }));
+                        
+                        for (let tIdx = nameIdx + 1; tIdx < row.length; tIdx++) {
+                            let item = row[tIdx];
+                            let st = item.text.replace(/\s+/g, '');
+                            if (!st || st === " ") continue;
+                            
+                            // 【修正漏洞：強化純數字與小數點的過濾，阻擋加班時數】
+                            if (/^\d+\.\d+$/.test(st)) continue; // 只要是小數點數字 (如 1.25, 0.75) 100% 是加班或時數，直接刪除
+                            if (/^\d+$/.test(st)) {
+                                let num = parseInt(st);
+                                if (num >= 4) continue; // 大於等於 4 的純數字皆為時數/休假統計
+                                // 如果是 1~3，若它落在 31 號右側超過 12px 的安全距離外，也絕對是統計數字
+                                if (xGrid.length > 0 && item.x > xGrid[xGrid.length - 1].x + 12) continue; 
+                            }
+                            
+                            let closestDay = -1;
+                            let minDistance = 9999;
+                            
+                            for (let i = 0; i < xGrid.length; i++) {
+                                let dist = Math.abs(item.x - xGrid[i].x);
+                                if (dist < minDistance && dist < 22) { // 限制最大吸附距離為 22px
+                                    minDistance = dist;
+                                    closestDay = xGrid[i].day;
+                                }
+                            }
+
+                            if (closestDay !== -1) {
+                                let disp = st, h = false, l = false;
+                                if (/R1[A-Z]出\/?(.+?)(約)?$/.test(st)) { disp = st.match(/R1[A-Z]出\/?(.+?)(約)?$/)[1]; h = true; }
+                                else if (/R出\/?(.+?)(約)?$/.test(st)) { disp = st.match(/R出\/?(.+?)(約)?$/)[1]; h = true; }
+                                else if (/^(R|R1[A-Z]|休.*|事.*|病.*|喪.*|家照.*|補.*|約休.*|約補.*)$/.test(st)) l = true;
+                                
+                                if (shiftsArray[closestDay - 1] && !shiftsArray[closestDay - 1].isMissing) {
+                                    // 用空格阻斷兩個班別的融合，防止產生合體怪獸
+                                    shiftsArray[closestDay - 1].display += " " + disp; 
+                                } else {
+                                    shiftsArray[closestDay - 1] = { raw: st, display: disp, isHolidayWork: h, isLeave: l };
+                                }
+                            }
                         }
                         
-                        for (let group of cellGroups) { let combinedText = group.join(''); allShiftTexts.push(...combinedText.split(/\s+/)); }
-                        
-                        let tokenIdx = 0;
-                        while (shifts.length < window.daysInMonth && tokenIdx < allShiftTexts.length) {
-                            let st = allShiftTexts[tokenIdx]; tokenIdx++;
-                            if (/^\d+(\.\d+)?$/.test(st) && parseFloat(st) >= 5 && parseFloat(st) <= 24) continue; 
-                            if (st === "" || st === " ") continue;
-                            
-                            let disp = st, h = false, l = false;
-                            if (/R1[A-Z]出\/?(.+?)(約)?$/.test(st)) { disp = st.match(/R1[A-Z]出\/?(.+?)(約)?$/)[1]; h = true; }
-                            else if (/R出\/?(.+?)(約)?$/.test(st)) { disp = st.match(/R出\/?(.+?)(約)?$/)[1]; h = true; }
-                            else if (/^(R|R1[A-Z]|休.*|事.*|病.*|喪.*|家照.*|補.*|約休.*|約補.*)$/.test(st)) l = true;
-                            
-                            shifts.push({ raw: st, display: disp, isHolidayWork: h, isLeave: l });
+                        if (!window.allEmployees.some(e => e.name === empName && e.id === displayId)) {
+                             window.allEmployees.push({ name: empName, id: displayId, searchTags: tags, shifts: shiftsArray, role: role });
                         }
-                        while (shifts.length < window.daysInMonth) shifts.push({ display: "X", isMissing: true });
-                        window.allEmployees.push({ name: empName, id: displayId, searchTags: tags, shifts, role: role });
                     }
                 }
             }
             
-            if(!dateFound) throw new Error("無法從檔案中辨識年月資訊");
+            if (!dateFound) throw new Error("無法從檔案中辨識年月資訊");
             
             if (window.allEmployees.length > 0) {
                 const sid = `${window.currentYear}-${window.currentMonth}-PDF`;
                 const now = new Date();
-                
-                // 💡 加入上傳時間標記 (timestamp) 讓系統自動排序最新版本
                 const formattedTime = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ${now.getHours() >= 12 ? '下午' : '上午'} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
                 try {
                     await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedules', sid), { 
@@ -1281,7 +1322,7 @@
                     });
                     window.showReportModal("✅ PDF 解析成功", `共成功解析 ${window.allEmployees.length} 人。`, true);
                 } catch(e) { showToast(`✅ 本機更新成功，但無法存入雲端`, true); }
-            } else { throw new Error("請確認 PDF 格式，找不到員工"); }
+            } else { throw new Error("請確認 PDF 格式，找不到員工 (或找不到 X 軸尺標)"); }
         }
 
         // ========== EXCEL 「分頁攔截選擇」 + 強化 A 欄大腦 ==========
@@ -1419,7 +1460,6 @@
             for(let r = 3; r < rows.length; r++) { 
                 let row = rows[r];
                 
-                // 💡 提升容忍：50行全空才斷定為結束
                 if(!row || row.length < 4) {
                     consecutiveEmptyRows++;
                     if (consecutiveEmptyRows >= 50) { break; } 
@@ -1458,14 +1498,13 @@
                     let displayId = "無";
                     let tags = [];
                     
-                    // 💡 差號優先：優先把 B 欄當作差號來顯示！
                     if (bCell && bCell !== "") {
                         displayId = bCell; 
                         tags.push(bCell.toLowerCase());
                     } 
                     if (cCell && cCell !== "") {
                         tags.push(cCell.toLowerCase());
-                        if (displayId === "無") displayId = cCell; // 只有在沒有差號時才拿員編當備用顯示
+                        if (displayId === "無") displayId = cCell; 
                     }
                     
                     let shifts = [];
@@ -1500,7 +1539,6 @@
                 const sid = `${window.currentYear}-${window.currentMonth}-EXCEL`;
                 const now = new Date();
                 
-                // 💡 加入上傳時間標記 (timestamp)
                 const formattedTime = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ${now.getHours() >= 12 ? '下午' : '上午'} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
                 
                 window.showReportModal(
@@ -1556,11 +1594,12 @@
             const d = document.getElementById('queryDate').value; const s = document.getElementById('queryShift').value.trim();
             const res = document.getElementById('queryResults'); res.innerHTML = '';
             if (!d || !s) { showToast("⚠️ 請選擇日期並輸入班型", true); return; }
-            const list = window.allEmployees.filter(e => e.shifts[d - 1] && e.shifts[d - 1].display === s);
+            const list = window.allEmployees.filter(e => e.shifts[d - 1] && e.shifts[d - 1].display.includes(s));
             if (list.length === 0) { res.innerHTML = `<p class="text-xs text-gray-400 text-center font-bold">無人上「${s}」</p>`; return; }
             list.forEach(e => {
+                const sDisp = e.shifts[d - 1].display;
                 const tag = document.createElement('div'); tag.className = "bg-white border border-blue-100 p-2.5 rounded-xl flex justify-between items-center shadow-sm";
-                tag.innerHTML = `<span class="text-sm font-bold text-gray-700">${window.currentMonth}/${d} ｜ <span class="text-[#1b759a]">${e.id !== '無' ? e.id + ' ' : ''}${e.name}</span> ｜ ${s}</span><div class="flex items-center gap-1.5"><button onclick="window.openReadOnlySchedule('${e.name}')" class="bg-blue-50 hover:bg-blue-100 text-[#1b759a] border border-blue-200 p-1.5 rounded-lg shadow-sm active:scale-90 transition flex items-center justify-center"><span class="text-sm leading-none">📅</span></button><button onclick="window.addPinTag(${d}, '${e.name}', '${s}')" class="text-[10px] bg-[#1b759a] text-white px-2.5 py-1.5 rounded-lg font-black uppercase shadow-sm active:scale-90 transition flex items-center justify-center">📌</button></div>`;
+                tag.innerHTML = `<span class="text-sm font-bold text-gray-700">${window.currentMonth}/${d} ｜ <span class="text-[#1b759a]">${e.id !== '無' ? e.id + ' ' : ''}${e.name}</span> ｜ ${sDisp}</span><div class="flex items-center gap-1.5"><button onclick="window.openReadOnlySchedule('${e.name}')" class="bg-blue-50 hover:bg-blue-100 text-[#1b759a] border border-blue-200 p-1.5 rounded-lg shadow-sm active:scale-90 transition flex items-center justify-center"><span class="text-sm leading-none">📅</span></button><button onclick="window.addPinTag(${d}, '${e.name}', '${sDisp}')" class="text-[10px] bg-[#1b759a] text-white px-2.5 py-1.5 rounded-lg font-black uppercase shadow-sm active:scale-90 transition flex items-center justify-center">📌</button></div>`;
                 res.appendChild(tag);
             });
         };
@@ -1571,8 +1610,8 @@
             if (!d || !type) { showToast("⚠️ 請選擇日期與班型", true); return; }
             const list = window.allEmployees.filter(e => {
                 const s = e.shifts[d - 1]; if (!s || s.isMissing) return false;
-                let isR = s.isLeave || (window.customShifts[s.display] && window.customShifts[s.display].isRClass);
-                // 💡 如果選項是"其他"，也會成功配對到 e.role="其他" 的人
+                const firstShift = s.display.split(' ')[0];
+                let isR = s.isLeave || (window.customShifts[firstShift] && window.customShifts[firstShift].isRClass);
                 return isR && e.role && e.role.includes(type);
             });
             if (list.length === 0) { res.innerHTML = `<p class="text-xs text-gray-400 text-center font-bold">當日無「${type}班」同仁排定休假</p>`; return; }
@@ -1591,7 +1630,8 @@
             const startTotalMins = startH * 60; const endTotalMins = endH * 60;
             const list = window.allEmployees.filter(e => {
                 const s = e.shifts[d - 1]; if (!s || s.isMissing || s.display === 'X') return false;
-                const shiftInfo = window.customShifts[s.display]; if (!shiftInfo || shiftInfo.isRClass || shiftInfo.isSpecial) return false; 
+                const firstShift = s.display.split(' ')[0];
+                const shiftInfo = window.customShifts[firstShift]; if (!shiftInfo || shiftInfo.isRClass || shiftInfo.isSpecial) return false; 
                 if (shiftInfo.startTime) { const [hh, mm] = shiftInfo.startTime.split(':').map(Number); return (hh * 60 + mm) >= startTotalMins && (hh * 60 + mm) <= endTotalMins; }
                 return false;
             });
@@ -1599,15 +1639,15 @@
             if (list.length === 0) { res.innerHTML = `<p class="text-xs text-gray-400 text-center font-bold py-2">該時段內無人上班，或僅有特殊班型</p>`; return; }
 
             list.sort((a, b) => {
-                const locA = (window.customShifts[a.shifts[d - 1].display] || {}).location || window.guessLocation(a.shifts[d - 1].display, false);
-                const locB = (window.customShifts[b.shifts[d - 1].display] || {}).location || window.guessLocation(b.shifts[d - 1].display, false);
+                const locA = (window.customShifts[a.shifts[d - 1].display.split(' ')[0]] || {}).location || window.guessLocation(a.shifts[d - 1].display.split(' ')[0], false);
+                const locB = (window.customShifts[b.shifts[d - 1].display.split(' ')[0]] || {}).location || window.guessLocation(b.shifts[d - 1].display.split(' ')[0], false);
                 const getLocRank = (loc) => loc.includes('松山') ? 1 : loc.includes('新店') ? 2 : loc.includes('七張') ? 3 : 4;
                 const rankDiff = getLocRank(locA) - getLocRank(locB);
                 return rankDiff !== 0 ? rankDiff : a.shifts[d - 1].display.localeCompare(b.shifts[d - 1].display, undefined, { numeric: true, sensitivity: 'base' });
             });
 
             list.forEach(e => {
-                const sDisp = e.shifts[d - 1].display; const loc = (window.customShifts[sDisp] || {}).location || window.guessLocation(sDisp, false);
+                const sDisp = e.shifts[d - 1].display; const loc = (window.customShifts[sDisp.split(' ')[0]] || {}).location || window.guessLocation(sDisp.split(' ')[0], false);
                 let bgClass = "bg-white", textClass = "text-gray-800", nameClass = "text-[#1b759a]", borderClass = "border-gray-200";
                 if (loc.includes('松山')) { bgClass = "bg-green-100"; textClass = "text-green-900"; nameClass = "text-green-700"; borderClass = "border-green-300"; } 
                 else if (loc.includes('七張')) { bgClass = "bg-green-600"; textClass = "text-white"; nameClass = "text-green-100"; borderClass = "border-green-700"; } 
@@ -1731,7 +1771,7 @@
                 const s = emp.shifts[d - 1] || { display: "X", isMissing: true }; let mainColor = "text-[#1b759a] bg-white";
                 if (s.isMissing) { mainColor = "text-gray-400 bg-gray-50 opacity-60"; }
                 else if (s.isHolidayWork) { mainColor = "text-orange-600 bg-orange-50 font-black"; }
-                else if (s.isLeave || (window.customShifts[s.display] && window.customShifts[s.display].isRClass)) { mainColor = "text-gray-400 bg-gray-100"; }
+                else if (s.isLeave || (window.customShifts[s.display.split(' ')[0]] && window.customShifts[s.display.split(' ')[0]].isRClass)) { mainColor = "text-gray-400 bg-gray-100"; }
                 grid.innerHTML += `<div class="flex flex-col items-center pt-1 h-16 border-b border-r border-gray-200 ${mainColor}"><span class="text-[10px] font-black text-gray-400 mb-0.5">${d}</span><div class="text-[10px] leading-tight font-bold">${s.isMissing ? '-' : s.display}</div></div>`;
             }
             document.getElementById('exportResultArea').classList.remove('hidden'); document.getElementById('exportEmpId').blur(); showToast(`✅ 已載入 ${emp.name} 的班表`);
@@ -1750,27 +1790,35 @@
             let icsContent = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//MRT Shift Swap App//TW\r\nCALSCALE:GREGORIAN\r\n";
 
             for (let d = 1; d <= daysInMonth; d++) {
-                const shift = emp.shifts[d - 1]; const shiftInfo = window.customShifts[shift.display];
-                if (!shift || shift.isMissing || shift.isLeave || shift.display === 'X' || (shiftInfo && shiftInfo.isRClass)) continue;
-                const mm = month.toString().padStart(2, '0'); const dd = d.toString().padStart(2, '0'); const dateStr = `${year}${mm}${dd}`;
-                const uid = `mrt-${year}${mm}${dd}-${encodeURIComponent(emp.name)}@mrtschedule`;
+                const shift = emp.shifts[d - 1];
+                if (!shift || shift.isMissing || shift.isLeave || shift.display === 'X') continue;
+                
+                const shiftsToExport = shift.display.split(' ');
+                
+                shiftsToExport.forEach((singleShift, index) => {
+                    const shiftInfo = window.customShifts[singleShift];
+                    if (shiftInfo && shiftInfo.isRClass) return;
 
-                icsContent += "BEGIN:VEVENT\r\n"; icsContent += `UID:${uid}\r\n`; icsContent += `DTSTAMP:${stampStr}\r\n`; icsContent += `SUMMARY:${shift.display}\r\n`; icsContent += `DESCRIPTION:捷運班表 (${emp.name})\r\n`;
-                if (shiftInfo && shiftInfo.location) icsContent += `LOCATION:${shiftInfo.location}\r\n`;
+                    const mm = month.toString().padStart(2, '0'); const dd = d.toString().padStart(2, '0'); const dateStr = `${year}${mm}${dd}`;
+                    const uid = `mrt-${year}${mm}${dd}-${index}-${encodeURIComponent(emp.name)}@mrtschedule`;
 
-                if (shiftInfo && shiftInfo.startTime && shiftInfo.endTime) {
-                    const startParts = shiftInfo.startTime.split(':'); const endParts = shiftInfo.endTime.split(':');
-                    let dtStartStr = `${dateStr}T${startParts[0]}${startParts[1]}00`; let endD = d; let endM = month; let endY = year;
-                    if (parseInt(endParts[0]) < parseInt(startParts[0]) || (parseInt(endParts[0]) === parseInt(startParts[0]) && parseInt(endParts[1]) < parseInt(startParts[1]))) {
-                        let nextDay = new Date(year, month - 1, d + 1); endD = nextDay.getDate(); endM = nextDay.getMonth() + 1; endY = nextDay.getFullYear();
+                    icsContent += "BEGIN:VEVENT\r\n"; icsContent += `UID:${uid}\r\n`; icsContent += `DTSTAMP:${stampStr}\r\n`; icsContent += `SUMMARY:${singleShift}\r\n`; icsContent += `DESCRIPTION:捷運班表 (${emp.name})\r\n`;
+                    if (shiftInfo && shiftInfo.location) icsContent += `LOCATION:${shiftInfo.location}\r\n`;
+
+                    if (shiftInfo && shiftInfo.startTime && shiftInfo.endTime) {
+                        const startParts = shiftInfo.startTime.split(':'); const endParts = shiftInfo.endTime.split(':');
+                        let dtStartStr = `${dateStr}T${startParts[0]}${startParts[1]}00`; let endD = d; let endM = month; let endY = year;
+                        if (parseInt(endParts[0]) < parseInt(startParts[0]) || (parseInt(endParts[0]) === parseInt(startParts[0]) && parseInt(endParts[1]) < parseInt(startParts[1]))) {
+                            let nextDay = new Date(year, month - 1, d + 1); endD = nextDay.getDate(); endM = nextDay.getMonth() + 1; endY = nextDay.getFullYear();
+                        }
+                        let dtEndStr = `${endY}${endM.toString().padStart(2, '0')}${endD.toString().padStart(2, '0')}T${endParts[0]}${endParts[1]}00`;
+                        icsContent += `DTSTART:${dtStartStr}\r\n`; icsContent += `DTEND:${dtEndStr}\r\n`;
+                    } else {
+                        let nextDay = new Date(year, month - 1, d + 1); let endDateStr = `${nextDay.getFullYear()}${(nextDay.getMonth() + 1).toString().padStart(2, '0')}${nextDay.getDate().toString().padStart(2, '0')}`;
+                        icsContent += `SUMMARY:${singleShift} (未設定時間)\r\n`; icsContent += `DTSTART;VALUE=DATE:${dateStr}\r\n`; icsContent += `DTEND;VALUE=DATE:${endDateStr}\r\n`;
                     }
-                    let dtEndStr = `${endY}${endM.toString().padStart(2, '0')}${endD.toString().padStart(2, '0')}T${endParts[0]}${endParts[1]}00`;
-                    icsContent += `DTSTART:${dtStartStr}\r\n`; icsContent += `DTEND:${dtEndStr}\r\n`;
-                } else {
-                    let nextDay = new Date(year, month - 1, d + 1); let endDateStr = `${nextDay.getFullYear()}${(nextDay.getMonth() + 1).toString().padStart(2, '0')}${nextDay.getDate().toString().padStart(2, '0')}`;
-                    icsContent += `SUMMARY:${shift.display} (未設定時間)\r\n`; icsContent += `DTSTART;VALUE=DATE:${dateStr}\r\n`; icsContent += `DTEND;VALUE=DATE:${endDateStr}\r\n`;
-                }
-                icsContent += "END:VEVENT\r\n";
+                    icsContent += "END:VEVENT\r\n";
+                });
             }
             icsContent += "END:VCALENDAR\r\n";
             const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob);
