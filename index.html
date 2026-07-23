@@ -1253,7 +1253,7 @@
                             let preText = row[j].text.replace(/\s+/g, '');
                             if (/^[A-Za-z]?\d{1,6}$/.test(preText)) { 
                                 tags.push(preText.toLowerCase()); 
-                                if (preText.length >= 1 && preText.length <= 5) displayId = preText; 
+                                if (preText.length >= 1 && preText.length <= 3) displayId = preText; 
                             }
                             if (preText.includes("早")) role = "早";
                             else if (preText.includes("午")) role = "午";
