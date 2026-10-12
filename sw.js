@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mrt-schedule-v3.0';
+const CACHE_NAME = 'mrt-schedule-v3.8';
 const urlsToCache = [
   './index.html',
   './manifest.json',

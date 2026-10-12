@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>換班小幫手 v3.6</title>
+    <title>換班小幫手 v3.8</title>
     
     <link class="manifest" href="manifest.json">
     <meta name="theme-color" content="#1b759a">
@@ -55,11 +55,17 @@
             <div class="p-3 flex items-center justify-between text-white cursor-default">
                 <div class="flex items-center gap-2">
                     <span class="text-xl">📋</span>
-                    <h1 class="text-lg font-black tracking-wide">換班小幫手 (v3.6)</h1>
+                    <h1 class="text-lg font-black tracking-wide">換班小幫手 (v3.8)</h1>
                 </div>
-                <button onclick="window.toggleFontSize()" class="p-1.5 bg-white/20 rounded-lg active:scale-90 transition flex items-center justify-center shadow-sm border border-white/10">
-                    <span class="font-black text-sm tracking-wider px-1">Aa</span>
-                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="window.openAnnouncementModal(true)" class="p-1.5 bg-white/20 rounded-lg active:scale-90 transition flex items-center justify-center shadow-sm border border-white/10 relative" title="查看公告">
+                        <span class="text-base">📢</span>
+                        <span id="announcementBadge" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-[#1b759a]"></span>
+                    </button>
+                    <button onclick="window.toggleFontSize()" class="p-1.5 bg-white/20 rounded-lg active:scale-90 transition flex items-center justify-center shadow-sm border border-white/10">
+                        <span class="font-black text-sm tracking-wider px-1">Aa</span>
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -177,6 +183,7 @@
                                 <select id="queryRDate" class="border border-gray-300 rounded-xl px-2 py-3 w-[110px] shrink-0 bg-gray-50 outline-none focus:ring-2 focus:ring-[#1b759a] text-sm font-bold shadow-inner text-center"></select>
                                 <select id="queryRType" class="flex-1 border border-gray-300 rounded-xl px-3 py-3 bg-gray-50 outline-none focus:ring-2 focus:ring-[#1b759a] text-sm font-bold shadow-inner text-center">
                                     <option value="早">早班</option>
+                                    <option value="動">動班</option>
                                     <option value="午">午班</option>
                                     <option value="夜">夜班</option>
                                     <option value="其他">其他職務</option>
@@ -282,6 +289,43 @@
 
         <div class="max-w-md mx-auto px-4 mt-5 pb-20">
             
+            <!-- 📢 1. 系統布告欄管理 (管理員限定) -->
+            <div id="adminAnnouncementSection" class="hidden bg-white border border-amber-200 rounded-2xl shadow-sm mb-4 overflow-hidden">
+                <div class="p-4 flex justify-between items-center cursor-pointer active:bg-amber-50 transition" onclick="window.toggleAcc('acc-admin-announcement')">
+                    <label class="block text-[15px] font-black text-amber-700 pointer-events-none flex items-center gap-2"><span>📢</span> 系統布告欄管理</label>
+                    <svg id="icon-acc-admin-announcement" class="w-5 h-5 text-amber-600 transform transition-transform rotate-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </div>
+                <div id="acc-admin-announcement" class="transition-all duration-300" style="max-height: 0px; opacity: 0; overflow: hidden;">
+                    <div class="p-4 border-t border-amber-100 bg-amber-50/20 space-y-3 text-sm">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1">公告標題</label>
+                            <input type="text" id="annTitleInput" placeholder="例如：8/30 車班時刻表改點通知" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm font-bold outline-none focus:ring-2 focus:ring-amber-500 bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1">公告內文 (支援換行)</label>
+                            <textarea id="annContentInput" rows="4" placeholder="請填寫詳細公告內容，提醒同仁上下班時間更動及行事曆注意事項..." class="w-full border border-gray-300 rounded-xl p-3 text-sm font-medium outline-none focus:ring-2 focus:ring-amber-500 bg-white"></textarea>
+                        </div>
+                        <div class="flex gap-2">
+                            <div class="flex-1">
+                                <label class="block text-xs font-bold text-gray-500 mb-1">公告截止日期 (過期自動歸檔)</label>
+                                <input type="date" id="annExpiryInput" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-sm font-bold outline-none focus:ring-2 focus:ring-amber-500 bg-white">
+                            </div>
+                            <div class="flex items-end pb-1">
+                                <label class="flex items-center gap-1.5 text-xs font-bold text-gray-600 cursor-pointer">
+                                    <input type="checkbox" id="annActiveInput" checked class="w-4 h-4 text-amber-600 rounded">
+                                    啟用此公告
+                                </label>
+                            </div>
+                        </div>
+                        <div class="flex gap-2 pt-2">
+                            <button onclick="window.saveAnnouncement()" class="flex-1 bg-amber-600 text-white font-black py-3 rounded-xl shadow-md hover:bg-amber-700 active:scale-95 transition">發布並推播公告</button>
+                            <button onclick="window.deleteAnnouncement()" class="px-4 bg-gray-100 text-red-500 font-bold py-3 rounded-xl hover:bg-red-50 active:scale-95 transition border border-gray-200">清除</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ☁️ 2. 雙軌雲端班表管理 -->
             <div id="fileAdminSection" class="hidden bg-white border border-blue-100 rounded-2xl shadow-sm mb-4 overflow-hidden">
                 <div class="p-4 flex justify-between items-center cursor-pointer active:bg-blue-50 transition" onclick="window.toggleAcc('acc-admin-file')">
                     <label class="block text-[15px] font-black text-[#1b759a] pointer-events-none flex items-center gap-2"><span>☁️</span> 雙軌雲端班表管理</label>
@@ -340,24 +384,45 @@
                 </div>
             </div>
 
-            <!-- 任務卡設定 -->
-            <div class="bg-white border border-gray-200 rounded-2xl shadow-sm mb-6">
+            <!-- ⚙️ 3. 任務卡設定與版本管理 (回歸乾淨單純) -->
+            <div class="bg-white border border-gray-200 rounded-2xl shadow-sm mb-4">
                 <div class="p-4 flex justify-between items-center cursor-pointer active:bg-gray-50 transition rounded-2xl" onclick="window.toggleAcc('acc-task-settings')">
                     <label class="block text-[15px] font-black text-gray-800 pointer-events-none flex items-center gap-2"><span>⚙️</span> 任務卡查詢與設定</label>
                     <svg id="icon-acc-task-settings" class="w-5 h-5 text-[#1b759a] transform transition-transform rotate-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                 </div>
                 <div id="acc-task-settings" class="transition-all duration-300" style="max-height: 0px; opacity: 0; overflow: hidden;">
                     <div class="px-4 pb-5 pt-3 border-t border-gray-100">
-                        <div class="flex justify-between items-center mb-3">
-                            <p class="text-[11px] text-gray-400 font-bold uppercase tracking-widest">任務卡管理</p>
-                            <button id="btnUpdateTasks" onclick="window.initDefaultRShifts()" class="hidden text-[10px] bg-gray-100 text-gray-500 px-2 py-1 rounded shadow-sm font-bold active:scale-90 transition">更新預設</button>
-                        </div>
-                        <input type="text" id="newShiftName" oninput="window.renderShiftSettingsList()" placeholder="任務代號 (輸入文字可向下搜尋)" class="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#1b759a] outline-none font-bold shadow-inner mb-4">
                         
+                        <!-- 版本切換與管理 (下拉選單) -->
+                        <div class="mb-4 bg-blue-50/50 p-3 rounded-xl border border-blue-100">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <label class="text-xs font-black text-[#1b759a] flex items-center gap-1">📁 時刻表版本：</label>
+                                <button id="btnManageVersions" onclick="window.openVersionModal()" class="hidden text-[10px] bg-white border border-blue-200 text-[#1b759a] px-2 py-0.5 rounded-lg font-bold shadow-sm active:scale-95 transition">⚙️ 管理版本</button>
+                            </div>
+                            <select id="currentVersionSelect" onchange="window.handleVersionChange()" class="w-full border border-blue-200 rounded-xl px-3 py-2 text-xs font-bold bg-white text-gray-700 outline-none"></select>
+                        </div>
+
+                        <div class="flex justify-between items-center mb-3">
+                            <p class="text-[11px] text-gray-400 font-bold uppercase tracking-widest">任務卡搜尋</p>
+                            <div class="flex gap-1.5">
+                                <button id="btnBatchImport" onclick="window.openBatchImportModal()" class="hidden text-[10px] bg-emerald-600 text-white px-2.5 py-1 rounded-lg shadow-sm font-black active:scale-90 transition flex items-center gap-1">⚡ 文字批量匯入</button>
+                                <button id="btnUpdateTasks" onclick="window.initDefaultRShifts()" class="hidden text-[10px] bg-gray-100 text-gray-500 px-2 py-1 rounded-lg shadow-sm font-bold active:scale-90 transition">更新預設</button>
+                            </div>
+                        </div>
+
+                        <input type="text" id="newShiftName" oninput="window.renderShiftSettingsList()" placeholder="輸入任務代號過濾..." class="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#1b759a] outline-none font-bold shadow-inner mb-4">
+                        
+                        <!-- 單卡新增/編輯區 (管理員限定 - 24 小時制無上下午) -->
                         <div id="shiftEditForm" class="hidden space-y-4 mb-4 pb-4 border-b border-gray-100">
                             <div class="flex space-x-3">
-                                <div class="flex-1"><label class="text-[10px] font-bold text-gray-400 block mb-1 uppercase">Start 上班</label><input type="time" id="newShiftStart" class="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#1b759a] outline-none font-bold transition-colors"></div>
-                                <div class="flex-1"><label class="text-[10px] font-bold text-gray-400 block mb-1 uppercase">End 下班</label><input type="time" id="newShiftEnd" class="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#1b759a] outline-none font-bold transition-colors"></div>
+                                <div class="flex-1">
+                                    <label class="text-[10px] font-bold text-gray-400 block mb-1 uppercase">上班時間 (24小時制)</label>
+                                    <input type="text" id="newShiftStart" inputmode="numeric" maxlength="5" placeholder="07:00" oninput="window.format24hTime(this)" class="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#1b759a] outline-none font-black text-center text-gray-800 transition-colors">
+                                </div>
+                                <div class="flex-1">
+                                    <label class="text-[10px] font-bold text-gray-400 block mb-1 uppercase">下班時間 (24小時制)</label>
+                                    <input type="text" id="newShiftEnd" inputmode="numeric" maxlength="5" placeholder="15:00" oninput="window.format24hTime(this)" class="w-full border border-gray-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-[#1b759a] outline-none font-black text-center text-orange-600 transition-colors">
+                                </div>
                             </div>
                             <div class="w-full pt-1">
                                 <label class="text-[10px] font-bold text-gray-400 block mb-1 uppercase">上班地點</label>
@@ -378,10 +443,82 @@
                                     <input type="checkbox" id="newShiftIsSpecial" class="w-4 h-4 text-orange-500 rounded focus:ring-orange-500">
                                     特殊班型 (換班時顯示警告)
                                 </label>
+                                <label class="flex items-center gap-2 text-sm font-bold text-indigo-600 cursor-pointer">
+                                    <input type="checkbox" id="newShiftIsGlobal" class="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-600">
+                                    通用班型 (如溫8、休8，全版本保護不刪除)
+                                </label>
                             </div>
                             <button onclick="window.saveShiftType()" class="w-full bg-[#1b759a] text-white py-3.5 rounded-xl font-bold text-sm shadow-lg hover:brightness-110 active:scale-[0.98] transition">儲存至雲端資料庫</button>
                         </div>
-                        <div id="shiftSettingsList" class="space-y-3 pb-4"></div>
+
+                        <!-- 任務卡清單 -->
+                        <div id="shiftSettingsList" class="space-y-3 pb-2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 🧩 4. 模組批次快速建卡 (獨立折疊區塊 - 24 小時制無上下午) -->
+            <div id="adminModularSection" class="hidden bg-white border border-indigo-200 rounded-2xl shadow-sm mb-6 overflow-hidden">
+                <div class="p-4 flex justify-between items-center cursor-pointer active:bg-indigo-50 transition" onclick="window.toggleAcc('acc-admin-modular')">
+                    <label class="block text-[15px] font-black text-indigo-700 pointer-events-none flex items-center gap-2"><span>🧩</span> 模組批次快速建卡</label>
+                    <svg id="icon-acc-admin-modular" class="w-5 h-5 text-indigo-600 transform transition-transform rotate-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                </div>
+                <div id="acc-admin-modular" class="transition-all duration-300" style="max-height: 0px; opacity: 0; overflow: hidden;">
+                    <div class="p-4 border-t border-indigo-100 bg-indigo-50/20 space-y-4">
+                        
+                        <!-- 第一列：6 欄位極簡並排 -->
+                        <div class="grid grid-cols-6 gap-1.5">
+                            <select id="modC1" onchange="window.updateModularPreview()" class="w-full border border-indigo-200 rounded-xl px-0.5 py-3 text-xs focus:ring-2 focus:ring-indigo-500 outline-none font-bold text-center bg-white shadow-sm">
+                                <option value="1">1</option>
+                                <option value="5">5</option>
+                                <option value="6" selected>6</option>
+                                <option value="7">7</option>
+                            </select>
+                            <select id="modC2" onchange="window.updateModularPreview()" class="w-full border border-indigo-200 rounded-xl px-0.5 py-3 text-xs focus:ring-2 focus:ring-indigo-500 outline-none font-bold text-center bg-white shadow-sm">
+                                <option value="七">七</option>
+                                <option value="H">H</option>
+                                <option value="松">松</option>
+                            </select>
+                            <select id="modC3" onchange="window.updateModularPreview()" class="w-full border border-indigo-200 rounded-xl px-0.5 py-3 text-xs focus:ring-2 focus:ring-indigo-500 outline-none font-bold text-center bg-white shadow-sm">
+                                <option value="早">早</option>
+                                <option value="動">動</option>
+                                <option value="午">午</option>
+                                <option value="夜">夜</option>
+                            </select>
+                            <input type="text" id="modC4" oninput="this.value=this.value.toUpperCase(); window.updateModularPreview()" maxlength="1" placeholder="A" class="w-full border border-indigo-200 rounded-xl px-0.5 py-3 text-sm focus:ring-2 focus:ring-indigo-500 outline-none font-black text-center bg-white shadow-sm placeholder-gray-300">
+                            <input type="text" id="modC5" oninput="window.updateModularPreview()" maxlength="1" placeholder="1" class="w-full border border-indigo-300 rounded-xl px-0.5 py-3 text-sm focus:ring-2 focus:ring-indigo-500 outline-none font-black text-center bg-white border-b-2 border-b-red-400 shadow-sm placeholder-gray-300">
+                            <input type="text" id="modC6" oninput="window.updateModularPreview()" maxlength="1" placeholder="無" class="w-full border border-indigo-200 rounded-xl px-0.5 py-3 text-sm focus:ring-2 focus:ring-indigo-500 outline-none font-bold text-center bg-white shadow-sm placeholder-gray-300">
+                        </div>
+
+                        <!-- 第二列：結果預覽與 24 小時制時間 -->
+                        <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-indigo-100">
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <span class="text-[10px] text-gray-400 font-bold tracking-widest uppercase block mb-0.5">預覽組合卡名</span>
+                                    <div id="modPreviewName" class="text-2xl font-black text-gray-800 leading-none tracking-wider">--</div>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-[10px] text-gray-400 font-bold tracking-widest uppercase block mb-0.5">上班地點</span>
+                                    <div id="modPreviewLoc" class="text-sm font-black text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-lg border border-indigo-100">--</div>
+                                </div>
+                            </div>
+                            <div class="flex gap-2 items-center pt-3 border-t border-gray-100">
+                                <div class="flex-1">
+                                    <span class="text-[10px] text-gray-400 font-bold block mb-1">上班時間</span>
+                                    <div id="modPreviewStart" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-2 py-2.5 text-base font-black text-gray-700 text-center shadow-inner tracking-wider">--:--</div>
+                                </div>
+                                <div class="text-gray-300 font-black mt-4">👉</div>
+                                <div class="flex-1">
+                                    <span class="text-[10px] text-orange-500 font-bold block mb-1 truncate">下班時間 (預設+8, 可修改)</span>
+                                    <input type="text" id="modPreviewEnd" inputmode="numeric" maxlength="5" placeholder="22:30" oninput="window.format24hTime(this)" class="w-full border-2 border-orange-300 rounded-xl px-2 py-2 text-base focus:ring-2 focus:ring-orange-500 outline-none font-black text-center text-orange-600 bg-orange-50/50 shadow-inner tracking-wider">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button onclick="window.saveModularShift()" class="w-full bg-indigo-600 text-white py-3.5 rounded-xl font-black text-sm shadow-md hover:bg-indigo-700 active:scale-95 transition flex justify-center items-center gap-1.5">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                            儲存並新增此卡 (保留欄位)
+                        </button>
                     </div>
                 </div>
             </div>
@@ -401,6 +538,107 @@
             <span class="text-[22px] mb-0.5">⚙️</span><span class="text-[10px]">後台管理</span>
         </button>
     </nav>
+
+    <!-- 📢 全站公告彈窗 (使用者前台) -->
+    <div id="announcementModal" class="hidden fixed inset-0 bg-black/80 z-[200] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-3xl w-full max-w-sm shadow-2xl flex flex-col overflow-hidden animate-modal">
+            <div class="bg-amber-500 text-white p-5 flex justify-between items-center">
+                <h3 class="font-black text-lg flex items-center gap-2"><span>📢</span> 系統重要公告</h3>
+                <button onclick="window.closeAnnouncementModal()" class="text-white hover:text-amber-100 text-2xl font-bold leading-none active:scale-90 transition">&times;</button>
+            </div>
+            <div class="p-6 bg-amber-50/30 overflow-y-auto max-h-[55vh] custom-scrollbar">
+                <h4 id="annModalTitle" class="font-black text-gray-900 text-base mb-2"></h4>
+                <div id="annModalDate" class="text-[11px] font-bold text-amber-700 bg-amber-100/60 inline-block px-2 py-0.5 rounded mb-3"></div>
+                <div id="annModalContent" class="text-sm font-medium text-gray-700 whitespace-pre-wrap leading-relaxed"></div>
+            </div>
+            <div class="p-4 bg-white border-t border-gray-100 flex flex-col gap-3">
+                <label class="flex items-center gap-2 text-xs font-bold text-gray-500 cursor-pointer justify-center">
+                    <input type="checkbox" id="annDontShowAgain" class="w-4 h-4 text-amber-600 rounded">
+                    下次開啟時不再主動顯示此公告
+                </label>
+                <button onclick="window.confirmAnnouncementRead()" class="w-full bg-amber-600 text-white py-3.5 rounded-xl font-bold shadow-md hover:bg-amber-700 active:scale-95 transition text-sm">我知道了</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ⚡ 任務卡批量文字快速匯入視窗 (管理員限定) -->
+    <div id="batchImportModal" class="hidden fixed inset-0 bg-black/80 z-[200] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-3xl w-full max-w-lg shadow-2xl flex flex-col overflow-hidden animate-modal max-h-[90vh]">
+            <div class="bg-emerald-600 text-white p-5 flex justify-between items-center">
+                <h3 class="font-black text-lg flex items-center gap-2"><span>⚡</span> 任務卡批量文字快速匯入</h3>
+                <button onclick="window.closeBatchImportModal()" class="text-white hover:text-emerald-100 text-3xl font-bold leading-none active:scale-90 transition">&times;</button>
+            </div>
+            
+            <div id="batchInputStep" class="p-5 overflow-y-auto space-y-4">
+                <div>
+                    <label class="block text-xs font-black text-emerald-800 mb-1">步驟 1：選擇目標版本</label>
+                    <select id="batchTargetVersion" class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm font-bold bg-gray-50 outline-none"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-black text-emerald-800 mb-1">步驟 2：貼上排班格式文字 (一行一筆)</label>
+                    <p class="text-[11px] text-gray-400 mb-2">格式範例：<code class="bg-gray-100 px-1 py-0.5 rounded text-gray-600">6H早E1：05:00 - 13:00（新店車場）</code></p>
+                    <textarea id="batchTextInput" rows="8" placeholder="請在此貼上 AI 或車班整理的一整串任務卡清單..." class="w-full border border-gray-300 rounded-xl p-3 text-xs font-mono outline-none focus:ring-2 focus:ring-emerald-500 bg-gray-50 shadow-inner"></textarea>
+                </div>
+                <button onclick="window.parseAndPreviewBatchText()" class="w-full bg-emerald-600 text-white py-3.5 rounded-xl font-bold shadow-md hover:bg-emerald-700 active:scale-95 transition text-sm">開始辨識並比對差異</button>
+            </div>
+
+            <div id="batchPreviewStep" class="hidden flex flex-col flex-1 overflow-hidden">
+                <div class="p-4 bg-emerald-50 border-b border-emerald-100 flex justify-between items-center text-xs">
+                    <span id="batchPreviewSummary" class="font-black text-emerald-900"></span>
+                    <label class="flex items-center gap-1 font-bold text-gray-600 cursor-pointer">
+                        <input type="checkbox" id="batchSelectAll" checked onchange="window.toggleBatchSelectAll()" class="w-4 h-4 text-emerald-600 rounded"> 全選
+                    </label>
+                </div>
+                <div id="batchPreviewList" class="p-4 overflow-y-auto max-h-[50vh] space-y-2.5 custom-scrollbar bg-gray-50 flex-1"></div>
+                <div class="p-4 bg-white border-t border-gray-200 flex gap-2">
+                    <button onclick="window.backToBatchInput()" class="w-1/3 py-3 bg-gray-100 text-gray-600 rounded-xl font-bold text-sm hover:bg-gray-200 active:scale-95 transition">返回修改</button>
+                    <button onclick="window.commitBatchImport()" class="w-2/3 py-3 bg-emerald-600 text-white rounded-xl font-black text-sm shadow-md hover:bg-emerald-700 active:scale-95 transition">確認批量寫入雲端</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 📁 時刻表版本管理視窗 (管理員限定) -->
+    <div id="versionModal" class="hidden fixed inset-0 bg-black/80 z-[200] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl flex flex-col overflow-hidden animate-modal max-h-[85vh]">
+            <div class="bg-[#1b759a] text-white p-5 flex justify-between items-center">
+                <h3 class="font-black text-lg flex items-center gap-2"><span>📁</span> 時刻表版本管理</h3>
+                <button onclick="window.closeVersionModal()" class="text-white hover:text-gray-200 text-3xl font-bold leading-none active:scale-90 transition">&times;</button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4 bg-gray-50 flex-1 custom-scrollbar">
+                
+                <!-- 新增版本區塊 -->
+                <div class="bg-white p-4 rounded-2xl border border-blue-100 shadow-sm space-y-3">
+                    <p class="text-xs font-black text-[#1b759a]">➕ 建立新時刻表版本</p>
+                    <input type="text" id="verNewName" placeholder="版本名稱 (例：2026年8月改點版)" class="w-full border border-gray-300 rounded-xl px-3 py-2 text-xs font-bold outline-none">
+                    <div class="flex gap-2">
+                        <div class="flex-1">
+                            <label class="block text-[10px] font-bold text-gray-400 mb-0.5">生效起始日</label>
+                            <input type="date" id="verNewStart" class="w-full border border-gray-300 rounded-xl px-2 py-1.5 text-xs font-bold outline-none">
+                        </div>
+                        <div class="flex-1">
+                            <label class="block text-[10px] font-bold text-gray-400 mb-0.5">到期日</label>
+                            <input type="date" id="verNewEnd" class="w-full border border-gray-300 rounded-xl px-2 py-1.5 text-xs font-bold outline-none">
+                        </div>
+                    </div>
+                    <label class="flex items-center gap-1.5 text-xs font-bold text-gray-600 cursor-pointer">
+                        <input type="checkbox" id="verNewContinual" checked onchange="document.getElementById('verNewEnd').disabled = this.checked" class="w-4 h-4 text-[#1b759a] rounded">
+                        持續使用中 (無明確到期日)
+                    </label>
+                    <button onclick="window.createNewVersion()" class="w-full py-2.5 bg-[#1b759a] text-white rounded-xl text-xs font-bold shadow hover:bg-blue-700 active:scale-95 transition">新增版本資料夾</button>
+                </div>
+
+                <!-- 現有版本列表 -->
+                <div>
+                    <p class="text-[11px] text-gray-400 font-bold uppercase tracking-wider mb-2">現有版本列表</p>
+                    <div id="versionListContainer" class="space-y-2"></div>
+                </div>
+            </div>
+            <div class="p-4 bg-white border-t border-gray-100 text-center">
+                <button onclick="window.closeVersionModal()" class="w-full py-3 bg-gray-100 text-gray-600 rounded-xl font-bold text-sm hover:bg-gray-200 active:scale-95 transition">關閉</button>
+            </div>
+        </div>
+    </div>
 
     <!-- EXCEL 分頁選擇視窗 -->
     <div id="sheetSelectModal" class="hidden fixed inset-0 bg-black/80 z-[200] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity">
@@ -430,7 +668,7 @@
         </div>
     </div>
 
-    <!-- Modal 彈窗區 -->
+    <!-- 密碼解鎖彈窗 -->
     <div id="pwdModal" class="hidden fixed inset-0 bg-black/70 z-[100] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity">
         <div class="bg-white rounded-3xl p-6 w-full max-w-xs shadow-2xl animate-modal text-center">
             <h3 class="text-xl font-black text-[#1b759a] mb-4">系統管理員解鎖</h3>
@@ -516,7 +754,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, doc, setDoc, getDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const ADMIN_PASSWORD = "28830";
         window.isAdmin = false;
@@ -525,6 +763,23 @@
         window.currentViewMonth = ''; 
         window.currentViewType = 'PDF'; 
         window.availableMonths = [];
+
+        // 早動午夜英文代碼時刻表大全 (精確 24 小時制)
+        window.shiftTimeMap = {
+            '早': { 'E':'05:00', 'F':'05:15', 'G':'05:30', 'H':'05:45', 'J':'06:00', 'K':'06:15', 'L':'06:30', 'M':'06:45', 'N':'07:00', 'P':'07:15', 'Q':'07:30', 'R':'07:45', 'S':'08:00', 'T':'08:15', 'U':'08:30', 'V':'08:45', 'W':'09:00', 'X':'09:15', 'Y':'09:30', 'Z':'09:45' },
+            '動': { 'A':'10:00', 'B':'10:15', 'C':'10:30', 'D':'10:45', 'E':'11:00', 'F':'11:15', 'G':'11:30', 'H':'11:45', 'J':'12:00', 'K':'12:15', 'L':'12:30', 'M':'12:45', 'N':'13:00', 'P':'13:15', 'Q':'13:30', 'R':'13:45' },
+            '午': { 'A':'14:00', 'B':'14:15', 'C':'14:30', 'D':'14:45', 'E':'15:00', 'F':'15:15', 'G':'15:30', 'H':'15:45', 'J':'16:00', 'K':'16:15', 'L':'16:30', 'M':'16:45', 'N':'17:00', 'P':'17:15', 'Q':'17:30', 'R':'17:45', 'S':'18:00', 'T':'18:15', 'U':'18:30', 'V':'18:45', 'W':'19:00', 'X':'19:15', 'Y':'19:30', 'Z':'19:45' },
+            '夜': { 'A':'20:00', 'B':'20:15', 'C':'20:30', 'D':'20:45', 'E':'21:00', 'F':'21:15', 'G':'21:30', 'H':'21:45', 'J':'22:00', 'K':'22:15', 'L':'22:30', 'M':'22:45', 'N':'23:00', 'P':'23:15', 'Q':'23:30', 'R':'23:45' }
+        };
+
+        // 24 小時制輸入框自動加冒號與檢核輔助器
+        window.format24hTime = (el) => {
+            let v = el.value.replace(/[^0-9]/g, '');
+            if (v.length >= 3) {
+                v = v.slice(0, 2) + ':' + v.slice(2, 4);
+            }
+            el.value = v;
+        };
 
         window.showReportModal = (title, content, isSuccess = false) => {
             const modal = document.getElementById('debugModal');
@@ -546,7 +801,6 @@
             modal.classList.remove('hidden');
         };
         window.closeReportModal = () => document.getElementById('debugModal').classList.add('hidden');
-        
         window.closeSheetModal = () => document.getElementById('sheetSelectModal').classList.add('hidden');
 
         window.closePwdModal = () => { document.getElementById('pwdModal').classList.add('hidden'); document.getElementById('adminPwdInput').value = ''; };
@@ -575,18 +829,31 @@
             const lockIcon = document.getElementById('adminLockIcon');
             const fileAdminSection = document.getElementById('fileAdminSection');
             const shiftEditForm = document.getElementById('shiftEditForm');
+            const modularAdminSection = document.getElementById('adminModularSection');
             const updateBtn = document.getElementById('btnUpdateTasks');
+            const batchBtn = document.getElementById('btnBatchImport');
+            const manageVerBtn = document.getElementById('btnManageVersions');
+            const annAdminSec = document.getElementById('adminAnnouncementSection');
 
             if (window.isAdmin) {
                 if(lockIcon) { lockIcon.innerText = "🔓"; lockIcon.classList.add("bg-white/20"); }
                 if(fileAdminSection) fileAdminSection.classList.remove('hidden');
                 if(shiftEditForm) shiftEditForm.classList.remove('hidden');
+                if(modularAdminSection) modularAdminSection.classList.remove('hidden');
                 if(updateBtn) updateBtn.classList.remove('hidden');
+                if(batchBtn) batchBtn.classList.remove('hidden');
+                if(manageVerBtn) manageVerBtn.classList.remove('hidden');
+                if(annAdminSec) annAdminSec.classList.remove('hidden');
+                window.updateModularPreview();
             } else {
                 if(lockIcon) { lockIcon.innerText = "🔒"; lockIcon.classList.remove("bg-white/20"); }
                 if(fileAdminSection) fileAdminSection.classList.add('hidden');
                 if(shiftEditForm) shiftEditForm.classList.add('hidden');
+                if(modularAdminSection) modularAdminSection.classList.add('hidden');
                 if(updateBtn) updateBtn.classList.add('hidden');
+                if(batchBtn) batchBtn.classList.add('hidden');
+                if(manageVerBtn) manageVerBtn.classList.add('hidden');
+                if(annAdminSec) annAdminSec.classList.add('hidden');
             }
         };
 
@@ -620,7 +887,15 @@
         const db = getFirestore(app);
         const appId = 'mrt-schedule-pro-v1'; 
 
-        window.customShifts = {}; window.allEmployees = []; window.cloudSchedulesDB = {};
+        window.customShifts = {}; 
+        window.customShiftsGlobal = {};
+        window.shiftVersions = []; 
+        window.selectedViewingVersionId = 'v-20260830';
+
+        window.currentAnnouncement = null;
+        window.parsedBatchShifts = [];
+
+        window.allEmployees = []; window.cloudSchedulesDB = {};
         window.currentYear = 0; window.currentMonth = 0; window.daysInMonth = 0; window.currentUser = null;
         window.searchedEmployees = []; window.personalSwapNotes = {}; window.userPinnedTags = {}; 
         window.exportTargetEmp = null; window.selectedPdfFile = null; window.selectedExcelFile = null;
@@ -661,11 +936,12 @@
 
         window.toggleAcc = (id, forceState = null) => {
             const el = document.getElementById(id); const icon = document.getElementById('icon-' + id);
+            if (!el) return;
             const isOpen = el.style.maxHeight === "2000px"; const willOpen = forceState !== null ? forceState : !isOpen;
             if (willOpen) {
-                el.style.overflow = "hidden"; el.style.maxHeight = "2000px"; el.style.opacity = "1"; icon.style.transform = "rotate(180deg)";
+                el.style.overflow = "hidden"; el.style.maxHeight = "2000px"; el.style.opacity = "1"; if (icon) icon.style.transform = "rotate(180deg)";
                 setTimeout(() => { if (el.style.maxHeight === "2000px") el.style.overflow = "visible"; }, 300);
-            } else { el.style.overflow = "hidden"; el.style.maxHeight = "0px"; el.style.opacity = "0"; icon.style.transform = "rotate(0deg)"; }
+            } else { el.style.overflow = "hidden"; el.style.maxHeight = "0px"; el.style.opacity = "0"; if (icon) icon.style.transform = "rotate(0deg)"; }
         };
 
         window.guessLocation = (name, isSpecial) => {
@@ -676,17 +952,93 @@
             return "七張車班";
         };
 
+        // ========== 時刻表時間軸與動態判定引擎 ==========
+        window.getShiftDefinitionForDate = (shiftName, y, m, d) => {
+            if (!shiftName) return null;
+            const key = shiftName.trim();
+            
+            // 1. 優先判定全版本通用班型 (如 溫8、休8、R班)
+            if (window.customShiftsGlobal[key]) {
+                return window.customShiftsGlobal[key];
+            }
+
+            // 2. 依日期判定所屬版本
+            const dateStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            let targetVersion = window.shiftVersions.find(v => {
+                const s = v.startDate || '1970-01-01';
+                const e = v.isContinual || !v.endDate ? '9999-12-31' : v.endDate;
+                return dateStr >= s && dateStr <= e;
+            });
+
+            const targetVerId = targetVersion ? targetVersion.id : (window.selectedViewingVersionId || 'v-20260830');
+            const docKey = `${targetVerId}_${encodeURIComponent(key)}`;
+            
+            if (window.customShifts[docKey]) {
+                return window.customShifts[docKey];
+            }
+
+            // 3. 容錯備援：若該版本沒有此卡，去所有自訂卡中尋找同名卡
+            const fallbackShift = Object.values(window.customShifts).find(s => s.name === key);
+            if (fallbackShift) return fallbackShift;
+
+            return null;
+        };
+
         onAuthStateChanged(auth, (user) => {
             if (user) {
                 window.currentUser = user; window.renderAdminUI(); window.initTimeOptions();
 
+                // 監聽公告
+                onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'announcements', 'current'), (snap) => {
+                    if (snap.exists()) {
+                        window.currentAnnouncement = snap.data();
+                        window.checkAndShowAnnouncement();
+                    } else {
+                        window.currentAnnouncement = null;
+                        document.getElementById('announcementBadge').classList.add('hidden');
+                    }
+                });
+
+                // 監聽時刻表版本庫
+                onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'shiftVersions'), (snap) => {
+                    window.shiftVersions = [];
+                    snap.forEach(d => window.shiftVersions.push({ id: d.id, ...d.data() }));
+                    
+                    // 預設版本若不存在自動補齊
+                    if (window.shiftVersions.length === 0) {
+                        const defaultVer = { id: 'v-20260830', name: '2026年8月改點版', startDate: '2026-08-30', endDate: '', isContinual: true, createdAt: Date.now() };
+                        setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftVersions', defaultVer.id), defaultVer);
+                        window.shiftVersions = [defaultVer];
+                    }
+
+                    window.shiftVersions.sort((a,b) => (b.startDate||'').localeCompare(a.startDate||''));
+                    window.renderVersionOptions();
+                });
+
+                // 監聽所有任務卡
                 onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'shiftTypes'), (snap) => {
-                    clearTimeout(connTimeout); window.customShifts = {}; 
+                    clearTimeout(connTimeout); 
+                    window.customShifts = {};
+                    window.customShiftsGlobal = {};
+
                     snap.forEach(d => {
-                        const data = d.data(); const keyName = data.name || d.id; 
-                        if (data.isRClass) data.location = ""; else if (!data.location) data.location = window.guessLocation(keyName, data.isSpecial);
+                        const data = d.data(); 
+                        const keyName = data.name || d.id; 
+                        if (data.isRClass) data.location = ""; 
+                        else if (!data.location) data.location = window.guessLocation(keyName, data.isSpecial);
+
+                        // 通用班型保護
+                        const isR = data.isRClass || /^(R|R1[A-Z]|休.*|事.*|病.*|補.*|溫8)$/.test(keyName);
+                        if (data.isGlobal || isR) {
+                            data.isGlobal = true;
+                            window.customShiftsGlobal[keyName] = data;
+                        }
+
+                        const vId = data.versionId || 'v-20260830';
+                        window.customShifts[`${vId}_${encodeURIComponent(keyName)}`] = data;
                         window.customShifts[keyName] = data;
                     });
+
                     window.renderShiftSettingsList(); window.updateDropdowns();
                     document.getElementById('loadingOverlay').classList.add('opacity-0');
                     setTimeout(()=> document.getElementById('loadingOverlay').classList.add('hidden'), 500);
@@ -725,7 +1077,14 @@
                     } else {
                         mainSel.innerHTML = '<option value="">請點選要查詢的月份...</option>'; 
                         expSel.innerHTML = '<option value="">請點選要匯出的月份...</option>';
-                        const sortedMonths = Array.from(uniqueMonths).sort((a,b) => b.localeCompare(a));
+                        
+                        // 純數值加權排序：年 * 100 + 月，最新月份永遠排第一
+                        const sortedMonths = Array.from(uniqueMonths).sort((a, b) => {
+                            const [y1, m1] = a.split('-').map(Number);
+                            const [y2, m2] = b.split('-').map(Number);
+                            return (y2 * 100 + m2) - (y1 * 100 + m1);
+                        });
+
                         sortedMonths.forEach(m => {
                             const [y, mm] = m.split('-');
                             const opt = `<option value="${m}">${y}年 ${mm}月 班表</option>`;
@@ -754,6 +1113,308 @@
 
             } else { signInAnonymously(auth).catch((error) => { clearTimeout(connTimeout); window.showConnectionError(`[登入失敗]`); }); }
         });
+
+        // ========== 📢 布告欄系統邏輯 ==========
+        window.checkAndShowAnnouncement = () => {
+            if (!window.currentAnnouncement || !window.currentAnnouncement.active) {
+                document.getElementById('announcementBadge').classList.add('hidden');
+                return;
+            }
+
+            const ann = window.currentAnnouncement;
+            const now = new Date();
+            const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            
+            const isValid = !ann.endDate || todayStr <= ann.endDate;
+            if (isValid) {
+                document.getElementById('announcementBadge').classList.remove('hidden');
+            } else {
+                document.getElementById('announcementBadge').classList.add('hidden');
+            }
+
+            const seenTs = localStorage.getItem('mrt_seen_ann_ts');
+            if (isValid && (!seenTs || parseInt(seenTs) < (ann.updatedAt || 0))) {
+                window.openAnnouncementModal(false);
+            }
+        };
+
+        window.openAnnouncementModal = (isManual = false) => {
+            if (!window.currentAnnouncement) {
+                if (isManual) showToast("📢 目前尚無系統公告");
+                return;
+            }
+            const ann = window.currentAnnouncement;
+            document.getElementById('annModalTitle').innerText = ann.title || "系統公告";
+            document.getElementById('annModalContent').innerText = ann.content || "";
+            document.getElementById('annModalDate').innerText = ann.endDate ? `有效期限至：${ann.endDate}` : "常態重要公告";
+            document.getElementById('annDontShowAgain').checked = false;
+            document.getElementById('announcementModal').classList.remove('hidden');
+        };
+
+        window.closeAnnouncementModal = () => document.getElementById('announcementModal').classList.add('hidden');
+
+        window.confirmAnnouncementRead = () => {
+            const dontShow = document.getElementById('annDontShowAgain').checked;
+            if (dontShow && window.currentAnnouncement) {
+                localStorage.setItem('mrt_seen_ann_ts', String(window.currentAnnouncement.updatedAt || Date.now()));
+            }
+            window.closeAnnouncementModal();
+        };
+
+        window.saveAnnouncement = async () => {
+            const title = document.getElementById('annTitleInput').value.trim();
+            const content = document.getElementById('annContentInput').value.trim();
+            const endDate = document.getElementById('annExpiryInput').value;
+            const active = document.getElementById('annActiveInput').checked;
+
+            if (!title || !content) { showToast("❌ 請填寫公告標題與內文", true); return; }
+
+            const annData = {
+                title, content, endDate, active,
+                updatedAt: Date.now()
+            };
+
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'announcements', 'current'), annData);
+            showToast("✅ 公告已成功發布並推播！");
+            window.toggleAcc('acc-admin-announcement', false);
+        };
+
+        window.deleteAnnouncement = () => {
+            window.customConfirm("清除公告", "確定清除並下架當前公告嗎？", async () => {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'announcements', 'current'));
+                document.getElementById('annTitleInput').value = '';
+                document.getElementById('annContentInput').value = '';
+                document.getElementById('annExpiryInput').value = '';
+                showToast("🗑️ 公告已清除");
+            });
+        };
+
+        // ========== 📁 版本管理與時間軸邏輯 ==========
+        window.renderVersionOptions = () => {
+            const sel = document.getElementById('currentVersionSelect');
+            const batchSel = document.getElementById('batchTargetVersion');
+            if(!sel) return;
+
+            sel.innerHTML = '';
+            if(batchSel) batchSel.innerHTML = '';
+
+            const today = new Date().toISOString().split('T')[0];
+
+            window.shiftVersions.forEach(v => {
+                const isCurrent = (today >= (v.startDate||'1970-01-01')) && (v.isContinual || !v.endDate || today <= v.endDate);
+                const tag = isCurrent ? " [現行生效中]" : (v.endDate && today > v.endDate ? " [歷史版本]" : "");
+                const opt = `<option value="${v.id}">${v.name}${tag} (${v.startDate || '起'}${v.endDate ? ' ~ ' + v.endDate : '起生效'})</option>`;
+                sel.innerHTML += opt;
+                if(batchSel) batchSel.innerHTML += opt;
+            });
+
+            if(window.selectedViewingVersionId && window.shiftVersions.some(v => v.id === window.selectedViewingVersionId)) {
+                sel.value = window.selectedViewingVersionId;
+            } else if (window.shiftVersions.length > 0) {
+                window.selectedViewingVersionId = window.shiftVersions[0].id;
+                sel.value = window.selectedViewingVersionId;
+            }
+            window.renderShiftSettingsList();
+        };
+
+        window.handleVersionChange = () => {
+            window.selectedViewingVersionId = document.getElementById('currentVersionSelect').value;
+            window.renderShiftSettingsList();
+        };
+
+        window.openVersionModal = () => {
+            const container = document.getElementById('versionListContainer');
+            container.innerHTML = '';
+            window.shiftVersions.forEach(v => {
+                const item = document.createElement('div');
+                item.className = "p-3 bg-white border border-gray-200 rounded-xl flex justify-between items-center shadow-sm text-xs";
+                item.innerHTML = `
+                    <div>
+                        <p class="font-black text-gray-800">${v.name}</p>
+                        <p class="text-[10px] text-gray-500 font-bold">${v.startDate || '不限'} ~ ${v.isContinual ? '持續使用' : (v.endDate || '無')}</p>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button onclick="window.deleteShiftVersion('${v.id}', '${v.name}')" class="px-2.5 py-1 text-red-600 bg-red-50 hover:bg-red-100 rounded-lg font-bold border border-red-200 active:scale-95 transition">🗑️ 刪除整版</button>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+            document.getElementById('versionModal').classList.remove('hidden');
+        };
+        window.closeVersionModal = () => document.getElementById('versionModal').classList.add('hidden');
+
+        window.createNewVersion = async () => {
+            const name = document.getElementById('verNewName').value.trim();
+            const start = document.getElementById('verNewStart').value;
+            const isCont = document.getElementById('verNewContinual').checked;
+            const end = isCont ? '' : document.getElementById('verNewEnd').value;
+
+            if(!name || !start) { showToast("❌ 請填寫版本名稱與生效日", true); return; }
+
+            const vId = 'v-' + start.replace(/-/g, '');
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftVersions', vId), {
+                name, startDate: start, endDate: end, isContinual: isCont, createdAt: Date.now()
+            });
+
+            document.getElementById('verNewName').value = '';
+            document.getElementById('verNewStart').value = '';
+            document.getElementById('verNewEnd').value = '';
+            showToast("✅ 已建立新時刻表版本！");
+            window.openVersionModal();
+        };
+
+        window.deleteShiftVersion = (vId, vName) => {
+            window.customConfirm("整版刪除", `確定刪除【${vName}】？\n注意：通用班型 (如溫8、休8、R班) 受永久保護，絕不被刪除！`, async () => {
+                for (let key in window.customShifts) {
+                    const s = window.customShifts[key];
+                    if (s.versionId === vId && !s.isGlobal) {
+                        try { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftTypes', encodeURIComponent(s.name))); } catch(e){}
+                    }
+                }
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftVersions', vId));
+                showToast(`🗑️ 已刪除【${vName}】`);
+                window.openVersionModal();
+            });
+        };
+
+        // ========== ⚡ 任務卡批量文字快速匯入邏輯 ==========
+        window.openBatchImportModal = () => {
+            document.getElementById('batchInputStep').classList.remove('hidden');
+            document.getElementById('batchPreviewStep').classList.add('hidden');
+            document.getElementById('batchTextInput').value = '';
+            document.getElementById('batchImportModal').classList.remove('hidden');
+        };
+        window.closeBatchImportModal = () => document.getElementById('batchImportModal').classList.add('hidden');
+        window.backToBatchInput = () => {
+            document.getElementById('batchInputStep').classList.remove('hidden');
+            document.getElementById('batchPreviewStep').classList.add('hidden');
+        };
+
+        window.parseAndPreviewBatchText = () => {
+            const raw = document.getElementById('batchTextInput').value;
+            const targetVerId = document.getElementById('batchTargetVersion').value;
+            if(!raw.trim()) { showToast("⚠️ 請貼上排班文字", true); return; }
+
+            const lines = raw.split('\n');
+            window.parsedBatchShifts = [];
+            let newCount = 0; let changeCount = 0; let sameCount = 0;
+
+            for (let line of lines) {
+                line = line.trim();
+                if (!line) continue;
+                
+                const match = line.match(/^([^：:\s]+)[：:\s]+(\d{1,2}:\d{2})\s*[-~～至到]\s*(\d{1,2}:\d{2})\s*[（(]?([^）)\n]*)[）)]?$/);
+                if (match) {
+                    let name = match[1].trim();
+                    let start = match[2].trim();
+                    let end = match[3].trim();
+                    let rawLoc = match[4].trim();
+
+                    let loc = "七張車班";
+                    if (rawLoc.includes("新店") || rawLoc.includes("車場") || rawLoc.includes("機廠")) loc = "新店機廠";
+                    else if (rawLoc.includes("松山") || rawLoc.includes("G22") || rawLoc.includes("駐點")) loc = "松山駐點";
+                    else if (rawLoc.includes("七張")) loc = "七張車班";
+                    else if (rawLoc) loc = rawLoc;
+                    else loc = window.guessLocation(name, false);
+
+                    const existing = window.customShifts[`${targetVerId}_${encodeURIComponent(name)}`] || window.customShifts[name];
+                    let diffType = 'new';
+                    if (existing) {
+                        if (existing.startTime === start && existing.endTime === end && (existing.location || '') === loc) {
+                            diffType = 'same';
+                            sameCount++;
+                        } else {
+                            diffType = 'changed';
+                            changeCount++;
+                        }
+                    } else {
+                        newCount++;
+                    }
+
+                    window.parsedBatchShifts.push({
+                        name, start, end, loc, diffType,
+                        oldStart: existing ? existing.startTime : '',
+                        oldEnd: existing ? existing.endTime : '',
+                        oldLoc: existing ? existing.location : '',
+                        selected: diffType !== 'same'
+                    });
+                }
+            }
+
+            if (window.parsedBatchShifts.length === 0) {
+                showToast("❌ 無法辨識文字格式，請確認是否有包含時間（如 05:00 - 13:00）", true);
+                return;
+            }
+
+            document.getElementById('batchPreviewSummary').innerText = `共辨識 ${window.parsedBatchShifts.length} 筆（🟢 新增 ${newCount}、🟡 異動 ${changeCount}、⚪ 相同 ${sameCount}）`;
+            const listEl = document.getElementById('batchPreviewList');
+            listEl.innerHTML = '';
+
+            window.parsedBatchShifts.forEach((item, idx) => {
+                const row = document.createElement('div');
+                let badge = `<span class="bg-emerald-100 text-emerald-700 text-[10px] px-2 py-0.5 rounded font-black">全新新增</span>`;
+                let bgStyle = "bg-white border-gray-200";
+
+                if (item.diffType === 'changed') {
+                    badge = `<span class="bg-amber-100 text-amber-700 text-[10px] px-2 py-0.5 rounded font-black">內容異動</span>`;
+                    bgStyle = "bg-amber-50/40 border-amber-200";
+                } else if (item.diffType === 'same') {
+                    badge = `<span class="bg-gray-100 text-gray-400 text-[10px] px-2 py-0.5 rounded font-black">完全相同 (略過)</span>`;
+                    bgStyle = "bg-gray-50 border-gray-200 opacity-60";
+                }
+
+                row.className = `p-3 rounded-xl border ${bgStyle} flex justify-between items-center shadow-sm text-xs`;
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <input type="checkbox" ${item.selected ? 'checked' : ''} onchange="window.parsedBatchShifts[${idx}].selected = this.checked" class="w-4 h-4 text-emerald-600 rounded">
+                        <div>
+                            <div class="font-black text-gray-800 text-sm flex items-center gap-1.5">${item.name} ${badge}</div>
+                            <div class="text-[11px] text-gray-500 font-bold mt-0.5">
+                                🕒 ${item.start} - ${item.end} ｜ 📍 ${item.loc}
+                            </div>
+                            ${item.diffType === 'changed' ? `<div class="text-[10px] text-amber-700 mt-0.5">原值：🕒 ${item.oldStart}-${item.oldEnd} ｜ 📍 ${item.oldLoc}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+                listEl.appendChild(row);
+            });
+
+            document.getElementById('batchInputStep').classList.add('hidden');
+            document.getElementById('batchPreviewStep').classList.remove('hidden');
+        };
+
+        window.toggleBatchSelectAll = () => {
+            const checked = document.getElementById('batchSelectAll').checked;
+            window.parsedBatchShifts.forEach(item => item.selected = checked);
+            const checkboxes = document.querySelectorAll('#batchPreviewList input[type="checkbox"]');
+            checkboxes.forEach(cb => cb.checked = checked);
+        };
+
+        window.commitBatchImport = async () => {
+            const targetVerId = document.getElementById('batchTargetVersion').value;
+            const toCommit = window.parsedBatchShifts.filter(i => i.selected);
+
+            if (toCommit.length === 0) { showToast("⚠️ 未勾選任何欲匯入的項目", true); return; }
+
+            showToast(`⏳ 正在寫入 ${toCommit.length} 筆任務卡...`);
+
+            for (let item of toCommit) {
+                const safeDocId = encodeURIComponent(item.name);
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftTypes', safeDocId), {
+                    name: item.name,
+                    startTime: item.start,
+                    endTime: item.end,
+                    location: item.loc,
+                    isRClass: false,
+                    isSpecial: false,
+                    versionId: targetVerId,
+                    isGlobal: false
+                });
+            }
+
+            showToast(`🎉 成功匯入 ${toCommit.length} 筆任務卡至雲端！`);
+            window.closeBatchImportModal();
+        };
 
         window.handleMonthSelect = () => {
             const sid = document.getElementById('mainScheduleSelect').value;
@@ -934,7 +1595,8 @@
                             let cellBg = "bg-white hover:bg-blue-50"; let mainColor = "text-[#1b759a]"; let borderStyle = "border-[#1b759a]";
                             let displayHtml = `<div class="font-black ${fsClass}">${s.isMissing ? '未確認' : s.display}</div>`;
                             
-                            let isLeaveDisplay = s.isLeave || (window.customShifts[s.display] && window.customShifts[s.display].isRClass);
+                            const shiftInfo = window.getShiftDefinitionForDate(s.display, window.currentYear, window.currentMonth, d);
+                            let isLeaveDisplay = s.isLeave || (shiftInfo && shiftInfo.isRClass);
 
                             if (s.isMissing) { mainColor = "text-gray-400"; borderStyle = "border-dashed border-gray-300 bg-gray-50"; }
                             else if (s.isHolidayWork) { mainColor = "text-orange-600"; borderStyle = "border-orange-500 bg-orange-50"; }
@@ -972,11 +1634,12 @@
             badge.innerText = s.isMissing ? "未確認" : s.display;
             badge.className = `inline-block px-6 py-2 rounded-2xl text-2xl font-black border-4 mb-2 shadow-sm ${s.isHolidayWork ? 'border-orange-500 text-orange-600 bg-orange-50' : 'border-[#1b759a] text-[#1b759a] bg-white'}`;
             
-            const info = window.customShifts[s.display];
+            const info = window.getShiftDefinitionForDate(s.display, window.currentYear, window.currentMonth, d);
             const isLeaveDisplay = s.isLeave || (info && info.isRClass);
             const locDisp = info && info.location ? info.location : window.guessLocation(s.display, info ? info.isSpecial : false);
 
-            if (isLeaveDisplay) { time.innerHTML = '<span class="text-gray-400 font-bold text-xl py-2">休假日 🛌</span>';
+            if (isLeaveDisplay) { 
+                time.innerHTML = '<span class="text-gray-400 font-bold text-xl py-2">休假日 🛌</span>';
             } else {
                 if (info && info.startTime && info.endTime) {
                     time.innerHTML = `<div class="flex justify-center items-center gap-6 w-full mb-1"><div class="flex flex-col items-center"><span class="text-[10px] text-gray-400 font-bold tracking-wider">START</span><span class="text-3xl font-black text-gray-800">${info.startTime}</span></div><div class="h-10 w-px bg-gray-200"></div><div class="flex flex-col items-center"><span class="text-[10px] text-gray-400 font-bold tracking-wider">END</span><span class="text-3xl font-black text-orange-500">${info.endTime}</span></div></div><div class="w-full pt-3 mt-1 border-t border-gray-200 text-center"><span class="text-xs font-bold text-gray-500 tracking-wider">📍 上班地點：<span class="text-[#1b759a] font-black">${locDisp}</span></span></div>`;
@@ -1050,7 +1713,8 @@
                         else if (note.status === 'yellow') { bgClass = "bg-yellow-900"; borderClass = "border-yellow-700"; nameColor = "text-yellow-200"; statusHtml = `<span class="text-[10px] text-yellow-300 mt-0.5 inline-block font-bold">⏳ 詢問中 <span class="text-white">${note.targetShift}</span> (對象: ${tName})</span>`; } 
                         else if (note.status === 'red') { bgClass = "bg-red-950"; borderClass = "border-red-800"; nameColor = "text-red-300"; statusHtml = `<span class="text-[10px] text-red-400 mt-0.5 inline-block font-bold">🔴 需處理此卡</span>`; }
                     } else {
-                        const sInfo = window.customShifts[displayShift]; if (sInfo && sInfo.isRClass) { nameColor = "text-sky-300"; }
+                        const sInfo = window.getShiftDefinitionForDate(displayShift, data.year, data.month, data.date);
+                        if (sInfo && sInfo.isRClass) { nameColor = "text-sky-300"; }
                     }
 
                     const item = document.createElement('div');
@@ -1076,7 +1740,7 @@
         window.openReadOnlySchedule = (empName) => {
             const emp = window.allEmployees.find(e => e.name === empName);
             if (!emp) { showToast("❌ 當前月份查無此人", true); return; }
-            document.getElementById('roModalTitle').innerText = `${emp.id !== '無' ? emp.id + ' ' : ''}${emp.name}`;
+            document.getElementById('roModalTitle').innerText = `${emp.id !== '無' ? emp.id + ' ' : ''}${empName}`;
             const pinBtn = document.getElementById('roModalPinBtn');
             pinBtn.onclick = () => { window.addToQueueByEmp(emp); window.closeReadOnlySchedule(); };
             const grid = document.getElementById('roModalGrid'); grid.innerHTML = '';
@@ -1086,9 +1750,10 @@
                 const s = emp.shifts[d - 1] || { display: "X", isMissing: true };
                 let cellBg = "bg-white"; let mainColor = "text-[#1b759a]"; let borderStyle = "border-[#1b759a]";
                 let displayHtml = `<div class="font-black text-[11px]">${s.isMissing ? '未確認' : s.display}</div>`;
+                const sInfo = window.getShiftDefinitionForDate(s.display, window.currentYear, window.currentMonth, d);
                 if (s.isMissing) { mainColor = "text-gray-400"; borderStyle = "border-dashed border-gray-300 bg-gray-50"; }
                 else if (s.isHolidayWork) { mainColor = "text-orange-600 border-orange-500 bg-orange-50"; borderStyle = "border-orange-500 bg-orange-50"; }
-                else if (s.isLeave || (window.customShifts[s.display] && window.customShifts[s.display].isRClass)) { mainColor = "text-gray-500"; borderStyle = "border-gray-200 bg-gray-100"; }
+                else if (s.isLeave || (sInfo && sInfo.isRClass)) { mainColor = "text-gray-500"; borderStyle = "border-gray-200 bg-gray-100"; }
                 grid.innerHTML += `<div class="flex flex-col items-center pt-1 h-20 border-b border-r border-gray-200 ${cellBg}"><span class="text-[10px] font-black text-gray-400 mb-1">${d}</span><div class="border rounded px-0.5 py-1 w-[90%] text-center ${mainColor} ${borderStyle} flex flex-col justify-center min-h-[40px] shadow-sm">${displayHtml}</div></div>`;
             }
             document.getElementById('readOnlyScheduleModal').classList.remove('hidden');
@@ -1131,7 +1796,7 @@
             document.getElementById('swapConfirmModal').classList.remove('hidden');
         };
 
-        // ========== V3.6 PDF 網格尺標解析引擎 (已修復尾部加班時數漏洞) ==========
+        // ========== PDF 解析引擎 ==========
         window.handlePdfSelect = (e) => {
             const f = e.target.files[0]; if (!f) return;
             window.selectedPdfFile = f; document.getElementById('pdfFileNameDisplay').innerText = `📄 已選擇：${f.name}`;
@@ -1143,13 +1808,13 @@
             if (!window.selectedPdfFile) return;
             const btn = document.getElementById('pdfUploadBtn'); btn.disabled = true; btn.innerText = "⏳ 網格尺標解析中...";
             btn.className = "w-full bg-gray-400 text-white font-bold py-3 rounded-xl shadow-inner cursor-wait text-sm";
-            showToast("⏳ 正在執行高精度 X-Grid 解析...");
+            showToast("⏳ 正在執行高精度全頁 X-Grid 解析...");
 
             try {
                 const targetFileName = window.selectedPdfFile.name;
                 const buf = await window.selectedPdfFile.arrayBuffer(); 
                 window.pdfDocument = await pdfjsLib.getDocument({ data: buf }).promise;
-                await buildDbAndSyncPDFv36(targetFileName); 
+                await buildDbAndSyncPDFv37(targetFileName); 
                 document.getElementById('pdfFileNameDisplay').innerText = "點擊選擇 PDF 檔案";
                 window.selectedPdfFile = null; btn.innerText = "確認上傳並解析";
                 btn.className = "w-full bg-gray-300 text-white font-bold py-3 rounded-xl transition shadow-sm cursor-not-allowed text-sm";
@@ -1160,9 +1825,9 @@
             }
         };
 
-        async function buildDbAndSyncPDFv36(fileNameString) {
+        async function buildDbAndSyncPDFv37(fileNameString) {
             window.allEmployees = [];
-            const skipNames = ["早場", "早塔", "午場", "午塔", "夜場", "夜塔", "日段", "日副", "段長", "副段", "約休", "日間", "家庭", "備註", "春節", "國假", "特休", "專員", "行車", "第一", "車務", "中心", "新店", "輪班表", "實際", "預計", "日期", "姓名", "資深", "星期", "號"];
+            const skipNames = ["早場", "早塔", "午場", "午塔", "夜場", "夜塔", "日段", "日副", "段長", "副段", "約休", "日間", "家庭", "備註", "春節", "國假", "特休", "專員", "行車", "第一", "車務", "中心", "新店", "輪班表", "實際", "預計", "日期", "姓名", "資深", "星期", "號", "當月", "二月", "加班", "調度", "局長"];
             
             let dateFound = false;
 
@@ -1176,115 +1841,184 @@
                 window.currentMonth = parseInt(fileMatch2[2]); window.daysInMonth = new Date(window.currentYear, window.currentMonth, 0).getDate(); dateFound = true;
             }
 
+            let pageData = [];
+            let allTextMerged = "";
+
             for (let pageNum = 1; pageNum <= window.pdfDocument.numPages; pageNum++) {
-                const p = await window.pdfDocument.getPage(pageNum); const c = await p.getTextContent();
-                
-                let pageItems = c.items.map(it => ({ text: it.str.trim(), x: it.transform[4], y: it.transform[5] })).filter(it => it.text);
-                
-                // 1. 全文年月辨識
-                if (!dateFound) {
-                    let fullText = pageItems.map(it => it.text).join("");
-                    const m = fullText.match(/(\d{2,3})年(\d{1,2})月/);
-                    if (m) { 
-                        let y = parseInt(m[1]); window.currentYear = y < 1911 ? y + 1911 : y; 
-                        window.currentMonth = parseInt(m[2]); 
-                        window.daysInMonth = new Date(window.currentYear, window.currentMonth, 0).getDate(); 
-                        dateFound = true; 
+                const p = await window.pdfDocument.getPage(pageNum); 
+                const c = await p.getTextContent();
+                let pageItems = c.items.map(it => ({ 
+                    text: it.str.trim(), 
+                    x: it.transform[4], 
+                    y: it.transform[5] 
+                })).filter(it => it.text.length > 0);
+
+                allTextMerged += " " + pageItems.map(it => it.text).join(" ");
+                pageData.push({ pageNum, pageItems });
+            }
+
+            if (!dateFound) {
+                const m = allTextMerged.match(/(\d{2,3})\s*年\s*(\d{1,2})\s*月/);
+                if (m) { 
+                    let y = parseInt(m[1]); window.currentYear = y < 1911 ? y + 1911 : y; 
+                    window.currentMonth = parseInt(m[2]); 
+                    window.daysInMonth = new Date(window.currentYear, window.currentMonth, 0).getDate(); 
+                    dateFound = true; 
+                }
+            }
+
+            if (!dateFound) throw new Error("無法從檔案中辨識年月資訊！");
+
+            function buildGridForItems(items) {
+                let dayMap = {};
+                for (let item of items) {
+                    let raw = item.text.replace(/\s+/g, ' ');
+                    let matches = [...raw.matchAll(/(?:8\/|7\/|115\/)?([1-9]|[12]\d|3[01])(?:\s|週|$)/g)];
+                    for (let match of matches) {
+                        let d = parseInt(match[1]);
+                        if (d >= 1 && d <= window.daysInMonth && !dayMap[d]) {
+                            dayMap[d] = item.x;
+                        }
                     }
                 }
 
-                if (!dateFound) continue;
-
-                // 2. 建立 X-Grid 尺標
-                let xGrid = [];
-                for (let i = 1; i <= window.daysInMonth; i++) {
-                    let dateMarker = pageItems.find(it => it.text === `${window.currentMonth}/${i}` || it.text === `${i}` || it.text === ` ${i} ` || it.text === `${window.currentMonth}/${i} `);
-                    if (dateMarker) {
-                        xGrid.push({ day: i, x: dateMarker.x });
+                let foundDays = Object.keys(dayMap).map(Number).sort((a,b) => a-b);
+                if (foundDays.length >= 2) {
+                    let minD = foundDays[0];
+                    let maxD = foundDays[foundDays.length - 1];
+                    let minX = dayMap[minD];
+                    let maxX = dayMap[maxD];
+                    if (maxD > minD) {
+                        let step = (maxX - minX) / (maxD - minD);
+                        for (let d = 1; d <= window.daysInMonth; d++) {
+                            if (!dayMap[d]) dayMap[d] = minX + (d - minD) * step;
+                        }
                     }
                 }
-                
-                if (xGrid.length < window.daysInMonth * 0.5) {
-                    console.warn(`第 ${pageNum} 頁找不到足夠的日期尺標，跳過本頁。`);
-                    continue;
+
+                let grid = [];
+                for (let d = 1; d <= window.daysInMonth; d++) {
+                    if (dayMap[d] !== undefined) grid.push({ day: d, x: dayMap[d] });
                 }
-                
-                xGrid.sort((a, b) => a.x - b.x);
-                let rightBoundary = xGrid[xGrid.length - 1].x + 25; // 縮緊極限右邊界
+                return grid.sort((a,b) => a.x - b.x);
+            }
 
-                // 3. 找出頁腳邊界 (避開備註區域)
-                let bottomBoundary = -9999;
-                let footerMarker = pageItems.find(it => it.text.includes("依勞動契約") || it.text.includes("備註") || it.text.includes("國定假日") || it.text.includes("調移後之國定假日"));
-                if (footerMarker) bottomBoundary = footerMarker.y + 20;
+            let globalGrid = [];
+            for (let { pageItems } of pageData) {
+                let g = buildGridForItems(pageItems);
+                if (g.length > globalGrid.length) globalGrid = g;
+            }
 
-                // 4. 動態列分割 (容許度縮緊至 6px 防黏合)
-                pageItems.sort((a, b) => {
-                    if (Math.abs(a.y - b.y) > 6) return b.y - a.y; 
-                    return a.x - b.x; 
-                });
+            for (let { pageNum, pageItems } of pageData) {
+                let currentGrid = buildGridForItems(pageItems);
+                if (currentGrid.length < 10) currentGrid = globalGrid;
+                if (currentGrid.length === 0) continue;
 
+                let minDayX = currentGrid[0].x;
+                let maxDayX = currentGrid[currentGrid.length - 1].x;
+                let colWidth = currentGrid.length > 1 ? (maxDayX - minDayX) / (currentGrid.length - 1) : 20;
+
+                let rightBoundary = maxDayX + colWidth * 0.45;
+
+                let footerItem = pageItems.find(it => it.text.includes("依勞動契約") || it.text.includes("備註") || it.text.includes("調移後之國定假日") || it.text.includes("第一車務"));
+                let bottomBoundary = footerItem ? footerItem.y + 10 : -9999;
+
+                let validItems = pageItems.filter(it => it.y > bottomBoundary && it.x <= rightBoundary + 5);
+
+                validItems.sort((a, b) => b.y - a.y);
                 let rows = []; let currentRow = []; let currentY = null;
-                for (let obj of pageItems) {
-                    if (obj.y < bottomBoundary) continue; 
-                    if (obj.x > rightBoundary) continue;  
-
-                    if (currentY === null) { currentY = obj.y; currentRow.push(obj); } 
-                    else if (Math.abs(obj.y - currentY) <= 6) { currentRow.push(obj); } 
-                    else { rows.push(currentRow); currentRow = [obj]; currentY = obj.y; }
+                for (let item of validItems) {
+                    if (currentY === null) { currentY = item.y; currentRow.push(item); } 
+                    else if (Math.abs(item.y - currentY) <= 11) { currentRow.push(item); } 
+                    else { rows.push(currentRow); currentRow = [item]; currentY = item.y; }
                 }
                 if (currentRow.length > 0) rows.push(currentRow);
 
                 for (let row of rows) {
-                    row.sort((a, b) => a.x - b.x); 
-                    
+                    row.sort((a, b) => a.x - b.x);
+
                     let nameIdx = -1; let empName = "";
-                    for (let i = 0; i < Math.min(row.length, 6); i++) { 
-                        let t = row[i].text.replace(/\s+/g, ''); 
-                        if (/^[\u4e00-\u9fa5]{2,5}$/.test(t) && !skipNames.some(skip => t.includes(skip))) {
+                    let extractedMergedId = ""; let extractedFirstShift = "";
+
+                    for (let i = 0; i < Math.min(row.length, 6); i++) {
+                        let rawText = row[i].text.replace(/\s+/g, '');
+                        if (!rawText) continue;
+
+                        if (skipNames.some(skip => rawText.includes(skip))) continue;
+
+                        let matchPrefix = rawText.match(/^([A-Za-z0-9]{1,6})([\u4e00-\u9fa5]{1,5})$/);
+                        let matchSuffix = rawText.match(/^([\u4e00-\u9fa5]{1,5})([A-Za-z0-9\u4e00-\u9fa5]+)$/);
+                        let matchPure = rawText.match(/^[\u4e00-\u9fa5]{1,5}$/);
+
+                        let pureName = "";
+
+                        if (matchPrefix) {
+                            extractedMergedId = matchPrefix[1];
+                            pureName = matchPrefix[2];
+                        } else if (matchSuffix) {
+                            pureName = matchSuffix[1];
+                            extractedFirstShift = matchSuffix[2];
+                        } else if (matchPure) {
+                            pureName = rawText;
+                        }
+
+                        if (pureName && !skipNames.some(skip => pureName.includes(skip))) {
                             nameIdx = i;
-                            empName = t;
+                            empName = pureName;
                             break;
                         }
                     }
 
                     if (nameIdx !== -1) {
-                        let tags = []; let displayId = "無"; let role = "其他"; 
+                        let tags = []; let displayId = "無"; let role = "其他";
+
+                        if (extractedMergedId) {
+                            tags.push(extractedMergedId.toLowerCase());
+                            if (extractedMergedId.length <= 4) displayId = extractedMergedId;
+                        }
+
                         for (let j = 0; j < nameIdx; j++) {
                             let preText = row[j].text.replace(/\s+/g, '');
-                            if (/^[A-Za-z]?\d{1,6}$/.test(preText)) { 
-                                tags.push(preText.toLowerCase()); 
-                                if (preText.length >= 1 && preText.length <= 3) displayId = preText; 
+                            if (/^[A-Za-z]?\d{1,6}$/.test(preText)) {
+                                tags.push(preText.toLowerCase());
+                                if (preText.length <= 4) displayId = preText;
                             }
                             if (preText.includes("早")) role = "早";
+                            else if (preText.includes("動")) role = "動";
                             else if (preText.includes("午")) role = "午";
                             else if (preText.includes("夜")) role = "夜";
                         }
-                        if (displayId === "無" && tags.length > 0) displayId = tags[0]; 
+
+                        if (displayId === "無" && tags.length > 0) {
+                            let shortTag = tags.find(t => t.length <= 4);
+                            if (shortTag) displayId = shortTag;
+                        }
 
                         let shiftsArray = Array(window.daysInMonth).fill(null).map(() => ({ display: "X", isMissing: true }));
-                        
+
+                        if (extractedFirstShift) {
+                            let disp = extractedFirstShift, h = false, l = false;
+                            if (/R1[A-Z]出\/?(.+?)(約)?$/.test(extractedFirstShift)) { disp = extractedFirstShift.match(/R1[A-Z]出\/?(.+?)(約)?$/)[1]; h = true; }
+                            else if (/R出\/?(.+?)(約)?$/.test(extractedFirstShift)) { disp = extractedFirstShift.match(/R出\/?(.+?)(約)?$/)[1]; h = true; }
+                            else if (/^(R|R1[A-Z]|休.*|事.*|病.*|喪.*|家照.*|補.*|約休.*|約補.*)$/.test(extractedFirstShift)) l = true;
+                            shiftsArray[0] = { raw: extractedFirstShift, display: disp, isHolidayWork: h, isLeave: l };
+                        }
+
                         for (let tIdx = nameIdx + 1; tIdx < row.length; tIdx++) {
                             let item = row[tIdx];
                             let st = item.text.replace(/\s+/g, '');
                             if (!st || st === " ") continue;
-                            
-                            // 【修正漏洞：強化純數字與小數點的過濾，阻擋加班時數】
-                            if (/^\d+\.\d+$/.test(st)) continue; // 只要是小數點數字 (如 1.25, 0.75) 100% 是加班或時數，直接刪除
-                            if (/^\d+$/.test(st)) {
-                                let num = parseInt(st);
-                                if (num >= 4) continue; // 大於等於 4 的純數字皆為時數/休假統計
-                                // 如果是 1~3，若它落在 31 號右側超過 12px 的安全距離外，也絕對是統計數字
-                                if (xGrid.length > 0 && item.x > xGrid[xGrid.length - 1].x + 12) continue; 
-                            }
-                            
+
+                            if (/^\d+(\.\d+)?$/.test(st) && (st.includes('.') || parseFloat(st) >= 4)) continue;
+
                             let closestDay = -1;
-                            let minDistance = 9999;
-                            
-                            for (let i = 0; i < xGrid.length; i++) {
-                                let dist = Math.abs(item.x - xGrid[i].x);
-                                if (dist < minDistance && dist < 22) { // 限制最大吸附距離為 22px
-                                    minDistance = dist;
-                                    closestDay = xGrid[i].day;
+                            let minDist = 9999;
+
+                            for (let g of currentGrid) {
+                                let dist = Math.abs(item.x - g.x);
+                                if (dist < minDist && dist < colWidth * 0.75) {
+                                    minDist = dist;
+                                    closestDay = g.day;
                                 }
                             }
 
@@ -1293,25 +2027,24 @@
                                 if (/R1[A-Z]出\/?(.+?)(約)?$/.test(st)) { disp = st.match(/R1[A-Z]出\/?(.+?)(約)?$/)[1]; h = true; }
                                 else if (/R出\/?(.+?)(約)?$/.test(st)) { disp = st.match(/R出\/?(.+?)(約)?$/)[1]; h = true; }
                                 else if (/^(R|R1[A-Z]|休.*|事.*|病.*|喪.*|家照.*|補.*|約休.*|約補.*)$/.test(st)) l = true;
-                                
+
                                 if (shiftsArray[closestDay - 1] && !shiftsArray[closestDay - 1].isMissing) {
-                                    // 用空格阻斷兩個班別的融合，防止產生合體怪獸
-                                    shiftsArray[closestDay - 1].display += " " + disp; 
+                                    if (!shiftsArray[closestDay - 1].display.includes(disp)) {
+                                        shiftsArray[closestDay - 1].display += " " + disp;
+                                    }
                                 } else {
                                     shiftsArray[closestDay - 1] = { raw: st, display: disp, isHolidayWork: h, isLeave: l };
                                 }
                             }
                         }
-                        
+
                         if (!window.allEmployees.some(e => e.name === empName && e.id === displayId)) {
-                             window.allEmployees.push({ name: empName, id: displayId, searchTags: tags, shifts: shiftsArray, role: role });
+                            window.allEmployees.push({ name: empName, id: displayId, searchTags: tags, shifts: shiftsArray, role: role });
                         }
                     }
                 }
             }
-            
-            if (!dateFound) throw new Error("無法從檔案中辨識年月資訊");
-            
+
             if (window.allEmployees.length > 0) {
                 const sid = `${window.currentYear}-${window.currentMonth}-PDF`;
                 const now = new Date();
@@ -1320,12 +2053,12 @@
                     await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedules', sid), { 
                         year: window.currentYear, month: window.currentMonth, employees: window.allEmployees, fileName: fileNameString, uploadTime: formattedTime, timestamp: Date.now(), type: 'PDF'
                     });
-                    window.showReportModal("✅ PDF 解析成功", `共成功解析 ${window.allEmployees.length} 人。`, true);
+                    window.showReportModal("✅ PDF 解析成功", `共成功解析 ${window.allEmployees.length} 人！`, true);
                 } catch(e) { showToast(`✅ 本機更新成功，但無法存入雲端`, true); }
-            } else { throw new Error("請確認 PDF 格式，找不到員工 (或找不到 X 軸尺標)"); }
+            } else { throw new Error("請確認 PDF 格式，找不到員工。"); }
         }
 
-        // ========== EXCEL 「分頁攔截選擇」 + 強化 A 欄大腦 ==========
+        // ========== EXCEL 解析 ==========
         window.handleExcelSelect = (e) => {
             const f = e.target.files[0]; if (!f) return;
             window.selectedExcelFile = f; document.getElementById('excelFileNameDisplay').innerText = `📊 已選擇：${f.name}`;
@@ -1346,14 +2079,7 @@
                     reader.readAsArrayBuffer(window.selectedExcelFile);
                 });
 
-                window.tempWorkbook = XLSX.read(buf, {
-                    type: 'array',
-                    cellFormula: false,  
-                    cellHTML: false,
-                    cellNF: true,        
-                    cellText: true       
-                });
-                
+                window.tempWorkbook = XLSX.read(buf, { type: 'array', cellFormula: false, cellHTML: false, cellNF: true, cellText: true });
                 const sheetNames = window.tempWorkbook.SheetNames;
                 const container = document.getElementById('sheetButtonsContainer');
                 container.innerHTML = '';
@@ -1365,11 +2091,8 @@
                     sBtn.onclick = () => window.executeExcelParsing(sheetName);
                     container.appendChild(sBtn);
                 });
-                
                 document.getElementById('sheetSelectModal').classList.remove('hidden');
-
             } catch (err) {
-                console.error(err);
                 window.showReportModal("❌ 分頁掃描失敗", err.message || "未知錯誤", false);
                 btn.disabled = false; btn.innerText = "確認上傳並選擇分頁";
                 btn.className = "w-full bg-green-500 text-white font-bold py-3 rounded-xl transition shadow-md text-sm";
@@ -1377,56 +2100,40 @@
         };
 
         window.executeExcelParsing = async (targetSheetName) => {
-            window.closeSheetModal(); 
-            showToast(`⏳ 正在讀取「${targetSheetName}」...`);
-            
-            const btn = document.getElementById('excelUploadBtn');
-            const targetFileName = window.selectedExcelFile.name;
+            window.closeSheetModal(); showToast(`⏳ 正在讀取「${targetSheetName}」...`);
+            const btn = document.getElementById('excelUploadBtn'); const targetFileName = window.selectedExcelFile.name;
 
             try {
                 const sheet = window.tempWorkbook.Sheets[targetSheetName];
                 const range = XLSX.utils.decode_range(sheet['!ref'] || "A1:AP200");
                 const jsonRows = [];
-                
-                const startCol = 0; 
-                const endCol = Math.max(range.e.c, 36); 
+                const startCol = 0; const endCol = Math.max(range.e.c, 36); 
 
                 for (let r = 0; r <= range.e.r; r++) {
                     const row = [];
                     for (let c = startCol; c <= endCol; c++) {
                         const cellRef = XLSX.utils.encode_cell({r: r, c: c});
                         const cell = sheet[cellRef];
-                        let val = "";
-                        if (cell) {
-                            val = cell.w !== undefined ? String(cell.w).trim() : (cell.v !== undefined ? String(cell.v).trim() : "");
-                        }
+                        let val = cell ? (cell.w !== undefined ? String(cell.w).trim() : (cell.v !== undefined ? String(cell.v).trim() : "")) : "";
                         row.push(val);
                     }
                     jsonRows.push(row);
                 }
                 
                 await buildDbAndSyncEXCEL(jsonRows, targetFileName);
-                
                 document.getElementById('excelFileNameDisplay').innerText = "點擊選擇 EXCEL 檔案";
                 window.selectedExcelFile = null; window.tempWorkbook = null;
                 btn.innerText = "確認上傳並選擇分頁";
                 btn.className = "w-full bg-gray-300 text-white font-bold py-3 rounded-xl transition shadow-sm cursor-not-allowed text-sm";
             } catch (err) {
-                console.error(err);
                 window.showReportModal("❌ EXCEL 解析失敗報告", err.message || "未知錯誤", false);
-                
                 btn.disabled = false; btn.innerText = "重新選擇分頁重試";
                 btn.className = "w-full bg-green-500 text-white font-bold py-3 rounded-xl transition shadow-md text-sm";
             }
         };
 
         async function buildDbAndSyncEXCEL(rows, fileNameString) {
-            window.allEmployees = [];
-            let debugLog = []; 
-            let consecutiveEmptyRows = 0; 
-            let totalRowsParsed = 0;
-            let currentRole = "其他"; 
-            
+            window.allEmployees = []; let totalRowsParsed = 0; let currentRole = "其他"; 
             const skip = ["早場", "早塔", "午場", "午塔", "夜場", "夜塔", "日段", "日副", "段長", "副段", "約休", "日間", "家庭", "備註", "春節", "國假", "特休", "姓名", "職稱", "日期", "星期"];
             let dateFound = false;
             
@@ -1452,23 +2159,20 @@
                     }
                 }
             }
-            if(!dateFound) {
-                let topDCols = rows.slice(0, 10).map((r, i) => `列${i+1}: D=[${r[3]||''}]`).join('\n');
-                throw new Error(`無法從檔名或內容辨識年月！\n這可能是因為這個分頁不是真正的班表。\n請重新上傳並選擇正確的班表分頁。\n\n【此分頁前10列 D欄 預覽】\n${topDCols}`);
-            }
+            if(!dateFound) throw new Error(`無法從檔名或內容辨識年月！請確認分頁是否正確。`);
 
+            let consecutiveEmptyRows = 0;
             for(let r = 3; r < rows.length; r++) { 
                 let row = rows[r];
-                
                 if(!row || row.length < 4) {
-                    consecutiveEmptyRows++;
-                    if (consecutiveEmptyRows >= 50) { break; } 
+                    consecutiveEmptyRows++; if (consecutiveEmptyRows >= 50) break; 
                     continue;
                 }
                 
                 let aCell = String(row[0] || "").trim();
                 if (aCell !== "" && aCell !== "職務" && aCell !== "職稱" && aCell !== "姓名") {
                     if (aCell.includes("早")) currentRole = "早";
+                    else if (aCell.includes("動")) currentRole = "動";
                     else if (aCell.includes("午")) currentRole = "午";
                     else if (aCell.includes("夜")) currentRole = "夜";
                     else currentRole = "其他";
@@ -1477,60 +2181,36 @@
                 let bCell = String(row[1] || "").trim();
                 let cCell = String(row[2] || "").trim();
                 let nameCell = String(row[3] || "").trim();
-                
                 let pureName = nameCell.replace(/[a-zA-Z0-9\-\/\s]/g, '');
                 
                 if (bCell === "" && cCell === "" && pureName === "") {
-                    consecutiveEmptyRows++;
-                    if (consecutiveEmptyRows >= 50) { break; } 
+                    consecutiveEmptyRows++; if (consecutiveEmptyRows >= 50) break; 
                     continue;
                 }
                 
-                consecutiveEmptyRows = 0;
-                totalRowsParsed++;
-                
-                if (r < 25) {
-                    debugLog.push(`[列 ${r+1}] 職務:${currentRole} | B:"${bCell}" | C:"${cCell}" | D:"${nameCell}"`);
-                }
+                consecutiveEmptyRows = 0; totalRowsParsed++;
                 
                 if (pureName.length >= 2 && pureName.length <= 5 && /^[\u4e00-\u9fa5]+$/.test(pureName) && !skip.includes(pureName)) {
+                    let displayId = "無"; let tags = [];
+                    if (bCell && bCell !== "") { displayId = bCell; tags.push(bCell.toLowerCase()); } 
+                    if (cCell && cCell !== "") { tags.push(cCell.toLowerCase()); if (displayId === "無") displayId = cCell; }
                     
-                    let displayId = "無";
-                    let tags = [];
-                    
-                    if (bCell && bCell !== "") {
-                        displayId = bCell; 
-                        tags.push(bCell.toLowerCase());
-                    } 
-                    if (cCell && cCell !== "") {
-                        tags.push(cCell.toLowerCase());
-                        if (displayId === "無") displayId = cCell; 
-                    }
-                    
-                    let shifts = [];
-                    let hasRealShift = false;
-                    
+                    let shifts = []; let hasRealShift = false;
                     for (let d = 1; d <= window.daysInMonth; d++) {
                         let colIdx = 3 + d; 
                         let st = String(row[colIdx] || "").replace(/\n/g, '').trim();
-                        
                         if (!st || st === "") {
                             shifts.push({ display: "X", isMissing: true });
                         } else {
-                            hasRealShift = true;
-                            let disp = st, h = false, l = false;
-                            
+                            hasRealShift = true; let disp = st, h = false, l = false;
                             if (/R1[A-Z]出\/?(.+?)(約)?$/.test(st)) { disp = st.match(/R1[A-Z]出\/?(.+?)(約)?$/)[1]; h = true; }
                             else if (/R出\/?(.+?)(約)?$/.test(st)) { disp = st.match(/R出\/?(.+?)(約)?$/)[1]; h = true; }
                             else if (/^(R|R1[A-Z]|休.*|事.*|病.*|喪.*|家照.*|補.*|約休.*|約補.*)$/.test(st)) l = true;
-                            
                             shifts.push({ raw: st, display: disp, isHolidayWork: h, isLeave: l });
                         }
                     }
-                    
                     if (hasRealShift) {
                         window.allEmployees.push({ name: pureName, id: displayId, searchTags: tags, shifts: shifts, role: currentRole });
-                        debugLog.push(`[★成功抓到] ${displayId} ${pureName} (${currentRole}班)`);
                     }
                 }
             }
@@ -1538,17 +2218,9 @@
             if(window.allEmployees.length > 0) {
                 const sid = `${window.currentYear}-${window.currentMonth}-EXCEL`;
                 const now = new Date();
-                
                 const formattedTime = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')} ${now.getHours() >= 12 ? '下午' : '上午'} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
                 
-                window.showReportModal(
-                    "✅ EXCEL 班表成功讀取！", 
-                    `• 掃描總列數：${totalRowsParsed} 列 (空行煞車上限 50 列)\n` +
-                    `• 設定月份：${window.currentYear}年 ${window.currentMonth}月\n` +
-                    `• 成功匯入同仁：${window.allEmployees.length} 位\n\n` +
-                    `【名單預覽】\n${debugLog.filter(log => log.startsWith('[★')).slice(0, 20).join('\n')} ...等`, 
-                    true
-                );
+                window.showReportModal("✅ EXCEL 班表成功讀取！", `• 掃描總列數：${totalRowsParsed} 列\n• 設定月份：${window.currentYear}年 ${window.currentMonth}月\n• 成功匯入同仁：${window.allEmployees.length} 位`, true);
 
                 try {
                     await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedules', sid), { 
@@ -1556,8 +2228,7 @@
                     });
                 } catch(e) {}
             } else { 
-                let topDCols = rows.slice(3, 23).map((r, i) => `第${i+4}列 B=[${r[1]||''}] D=[${r[3]||''}]`).join('\n');
-                throw new Error(`這個分頁找不到任何員工姓名！\n\n這代表你選錯了分頁，請重新上傳並選擇正確的班表分頁。\n\n【此分頁前 20 列實際值預覽】\n${topDCols}`); 
+                throw new Error(`這個分頁找不到任何員工姓名！請重新上傳並選擇正確的班表分頁。`); 
             }
         }
 
@@ -1571,12 +2242,15 @@
             });
         };
 
-        // ========== 其他搜尋過濾等輔助工具 ==========
+        // ========== 輔助查詢 ==========
         window.showCustomDropdown = () => { document.getElementById('customShiftDropdown').classList.remove('hidden'); window.filterCustomDropdown(); };
         window.filterCustomDropdown = () => {
             const inputVal = document.getElementById('queryShift').value.toLowerCase();
             const dropdown = document.getElementById('customShiftDropdown'); dropdown.innerHTML = '';
-            const shifts = Object.keys(window.customShifts).sort();
+            const allNames = new Set();
+            Object.values(window.customShifts).forEach(s => allNames.add(s.name));
+            Object.values(window.customShiftsGlobal).forEach(s => allNames.add(s.name));
+            const shifts = Array.from(allNames).sort();
             let hasResult = false;
             shifts.forEach(shift => {
                 if (shift.toLowerCase().includes(inputVal)) {
@@ -1611,7 +2285,8 @@
             const list = window.allEmployees.filter(e => {
                 const s = e.shifts[d - 1]; if (!s || s.isMissing) return false;
                 const firstShift = s.display.split(' ')[0];
-                let isR = s.isLeave || (window.customShifts[firstShift] && window.customShifts[firstShift].isRClass);
+                const shiftInfo = window.getShiftDefinitionForDate(firstShift, window.currentYear, window.currentMonth, d);
+                let isR = s.isLeave || (shiftInfo && shiftInfo.isRClass);
                 return isR && e.role && e.role.includes(type);
             });
             if (list.length === 0) { res.innerHTML = `<p class="text-xs text-gray-400 text-center font-bold">當日無「${type}班」同仁排定休假</p>`; return; }
@@ -1631,7 +2306,8 @@
             const list = window.allEmployees.filter(e => {
                 const s = e.shifts[d - 1]; if (!s || s.isMissing || s.display === 'X') return false;
                 const firstShift = s.display.split(' ')[0];
-                const shiftInfo = window.customShifts[firstShift]; if (!shiftInfo || shiftInfo.isRClass || shiftInfo.isSpecial) return false; 
+                const shiftInfo = window.getShiftDefinitionForDate(firstShift, window.currentYear, window.currentMonth, d);
+                if (!shiftInfo || shiftInfo.isRClass || shiftInfo.isSpecial) return false; 
                 if (shiftInfo.startTime) { const [hh, mm] = shiftInfo.startTime.split(':').map(Number); return (hh * 60 + mm) >= startTotalMins && (hh * 60 + mm) <= endTotalMins; }
                 return false;
             });
@@ -1639,15 +2315,19 @@
             if (list.length === 0) { res.innerHTML = `<p class="text-xs text-gray-400 text-center font-bold py-2">該時段內無人上班，或僅有特殊班型</p>`; return; }
 
             list.sort((a, b) => {
-                const locA = (window.customShifts[a.shifts[d - 1].display.split(' ')[0]] || {}).location || window.guessLocation(a.shifts[d - 1].display.split(' ')[0], false);
-                const locB = (window.customShifts[b.shifts[d - 1].display.split(' ')[0]] || {}).location || window.guessLocation(b.shifts[d - 1].display.split(' ')[0], false);
+                const sA = a.shifts[d - 1].display.split(' ')[0];
+                const sB = b.shifts[d - 1].display.split(' ')[0];
+                const locA = (window.getShiftDefinitionForDate(sA, window.currentYear, window.currentMonth, d) || {}).location || window.guessLocation(sA, false);
+                const locB = (window.getShiftDefinitionForDate(sB, window.currentYear, window.currentMonth, d) || {}).location || window.guessLocation(sB, false);
                 const getLocRank = (loc) => loc.includes('松山') ? 1 : loc.includes('新店') ? 2 : loc.includes('七張') ? 3 : 4;
                 const rankDiff = getLocRank(locA) - getLocRank(locB);
-                return rankDiff !== 0 ? rankDiff : a.shifts[d - 1].display.localeCompare(b.shifts[d - 1].display, undefined, { numeric: true, sensitivity: 'base' });
+                return rankDiff !== 0 ? rankDiff : sA.localeCompare(sB, undefined, { numeric: true, sensitivity: 'base' });
             });
 
             list.forEach(e => {
-                const sDisp = e.shifts[d - 1].display; const loc = (window.customShifts[sDisp.split(' ')[0]] || {}).location || window.guessLocation(sDisp.split(' ')[0], false);
+                const sDisp = e.shifts[d - 1].display; 
+                const sA = sDisp.split(' ')[0];
+                const loc = (window.getShiftDefinitionForDate(sA, window.currentYear, window.currentMonth, d) || {}).location || window.guessLocation(sA, false);
                 let bgClass = "bg-white", textClass = "text-gray-800", nameClass = "text-[#1b759a]", borderClass = "border-gray-200";
                 if (loc.includes('松山')) { bgClass = "bg-green-100"; textClass = "text-green-900"; nameClass = "text-green-700"; borderClass = "border-green-300"; } 
                 else if (loc.includes('七張')) { bgClass = "bg-green-600"; textClass = "text-white"; nameClass = "text-green-100"; borderClass = "border-green-700"; } 
@@ -1659,73 +2339,217 @@
             });
         };
 
+        // ========== 單卡編輯儲存 (24 小時制檢驗) ==========
         window.saveShiftType = async () => {
             const n = document.getElementById('newShiftName').value.trim();
             const isR = document.getElementById('newShiftIsR').checked;
             const isSpecial = document.getElementById('newShiftIsSpecial').checked;
-            let s = document.getElementById('newShiftStart').value, e = document.getElementById('newShiftEnd').value, loc = document.getElementById('newShiftLocation').value;
+            const isGlobal = document.getElementById('newShiftIsGlobal').checked || isR;
+            const targetVerId = window.selectedViewingVersionId || 'v-20260830';
+
+            let s = document.getElementById('newShiftStart').value.trim();
+            let e = document.getElementById('newShiftEnd').value.trim();
+            let loc = document.getElementById('newShiftLocation').value;
+
             if (isR) { s = ''; e = ''; loc = ''; }
             if (!n || (!isR && (!s || !e))) { showToast("❌ 請填寫完整時間 (或勾選R班)", true); return; }
             
+            // 24小時制格式驗證
+            if (!isR) {
+                const timeReg = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/;
+                if (!timeReg.test(s) || !timeReg.test(e)) {
+                    showToast("❌ 時間格式錯誤，請使用 24 小時制 (例如 07:00 或 22:30)", true);
+                    return;
+                }
+            }
+
             const safeDocId = encodeURIComponent(n);
-            if (n !== safeDocId && !n.includes('/')) { try { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftTypes', n)); } catch(e){} }
-            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftTypes', safeDocId), { name: n, startTime: s, endTime: e, isRClass: isR, isSpecial: isSpecial, location: loc });
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftTypes', safeDocId), { 
+                name: n, startTime: s, endTime: e, isRClass: isR, isSpecial: isSpecial, location: loc,
+                versionId: targetVerId, isGlobal: isGlobal
+            });
             
-            document.getElementById('newShiftName').value = ''; document.getElementById('newShiftStart').value = ''; document.getElementById('newShiftEnd').value = '';
-            document.getElementById('newShiftLocation').value = '七張車班'; document.getElementById('newShiftIsR').checked = false; document.getElementById('newShiftIsSpecial').checked = false;
+            document.getElementById('newShiftName').value = ''; 
+            document.getElementById('newShiftStart').value = ''; 
+            document.getElementById('newShiftEnd').value = '';
+            document.getElementById('newShiftLocation').value = '七張車班'; 
+            document.getElementById('newShiftIsR').checked = false; 
+            document.getElementById('newShiftIsSpecial').checked = false;
+            document.getElementById('newShiftIsGlobal').checked = false;
             window.toggleTimeInputs(); window.renderShiftSettingsList(); showToast("✅ 設定儲存成功");
         };
 
-        window.editShiftType = (name, start, end, isR, isSpecial, loc) => {
-            document.getElementById('newShiftName').value = name; document.getElementById('newShiftStart').value = start || ''; document.getElementById('newShiftEnd').value = end || '';
-            document.getElementById('newShiftIsR').checked = isR === 'true' || isR === true; document.getElementById('newShiftIsSpecial').checked = isSpecial === 'true' || isSpecial === true;
+        // ========== 模組快速建卡即時預覽 (24 小時制精算) ==========
+        window.updateModularPreview = () => {
+            const c1 = document.getElementById('modC1')?.value || "6";
+            const c2 = document.getElementById('modC2')?.value || "七";
+            const c3 = document.getElementById('modC3')?.value || "早";
+            const c4 = (document.getElementById('modC4')?.value || "").trim().toUpperCase();
+            const c5 = (document.getElementById('modC5')?.value || "").trim();
+            const c6 = (document.getElementById('modC6')?.value || "").trim();
+
+            // 1. 組裝卡名 (1 跟 七 在卡號字串中隱藏)
+            let part1 = c1 === "1" ? "" : c1;
+            let part2 = c2 === "七" ? "" : c2;
+            let finalName = part1 + part2 + c3 + c4 + c5 + c6;
+            const nameEl = document.getElementById('modPreviewName');
+            if (nameEl) nameEl.innerText = finalName || "--";
+
+            // 2. 地點對應
+            let locMap = { "七": "七張車班", "H": "新店機廠", "松": "松山駐點" };
+            let locStr = locMap[c2] || "七張車班";
+            const locEl = document.getElementById('modPreviewLoc');
+            if (locEl) locEl.innerText = locStr;
+
+            // 3. 查表上班時間 (24 小時制)
+            const startEl = document.getElementById('modPreviewStart');
+            const endInput = document.getElementById('modPreviewEnd');
+            
+            if (c4 && window.shiftTimeMap[c3] && window.shiftTimeMap[c3][c4]) {
+                const startTime = window.shiftTimeMap[c3][c4];
+                if (startEl) startEl.innerText = startTime;
+                
+                // 4. 下班時間自動加 8 小時 (跨日取模 24，保證 24 小時制字串)
+                let [hh, mm] = startTime.split(':').map(Number);
+                hh = (hh + 8) % 24;
+                const calculatedEnd = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+                if (endInput) endInput.value = calculatedEnd;
+            } else {
+                if (startEl) startEl.innerText = "--:--";
+            }
+        };
+
+        // ========== 模組快速建卡儲存 (保留欄位) ==========
+        window.saveModularShift = async () => {
+            const c1 = document.getElementById('modC1').value;
+            const c2 = document.getElementById('modC2').value;
+            const c3 = document.getElementById('modC3').value;
+            const c4 = document.getElementById('modC4').value.trim().toUpperCase();
+            const c5 = document.getElementById('modC5').value.trim();
+            const c6 = document.getElementById('modC6').value.trim();
+            
+            if (!c4 || !c5) { showToast("❌ 英文代碼與第 5 欄位為必填", true); return; }
+            
+            let part1 = c1 === "1" ? "" : c1;
+            let part2 = c2 === "七" ? "" : c2;
+            let finalName = part1 + part2 + c3 + c4 + c5 + c6;
+            
+            let locMap = { "七": "七張車班", "H": "新店機廠", "松": "松山駐點" };
+            let locStr = locMap[c2] || "七張車班";
+            
+            if (!window.shiftTimeMap[c3] || !window.shiftTimeMap[c3][c4]) {
+                showToast("❌ 查無對應的上班時間，請檢查英文代碼", true); return;
+            }
+            let startTime = window.shiftTimeMap[c3][c4];
+            let endTime = document.getElementById('modPreviewEnd').value.trim();
+            
+            const timeReg = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/;
+            if (!endTime || !timeReg.test(endTime)) { 
+                showToast("❌ 下班時間格式錯誤，請確認為 24 小時制 (例如 22:30)", true); 
+                return; 
+            }
+
+            const targetVerId = window.selectedViewingVersionId || 'v-20260830';
+            const safeDocId = encodeURIComponent(finalName);
+            
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftTypes', safeDocId), { 
+                name: finalName, 
+                startTime: startTime, 
+                endTime: endTime, 
+                isRClass: false, 
+                isSpecial: false, 
+                location: locStr,
+                versionId: targetVerId, 
+                isGlobal: false
+            });
+            
+            window.renderShiftSettingsList(); 
+            showToast(`✅ 成功建置模組卡：${finalName}`);
+        };
+
+        window.editShiftType = (name, start, end, isR, isSpecial, loc, isGlobal) => {
+            document.getElementById('newShiftName').value = name; 
+            document.getElementById('newShiftStart').value = start || ''; 
+            document.getElementById('newShiftEnd').value = end || '';
+            document.getElementById('newShiftIsR').checked = isR === 'true' || isR === true; 
+            document.getElementById('newShiftIsSpecial').checked = isSpecial === 'true' || isSpecial === true;
+            document.getElementById('newShiftIsGlobal').checked = isGlobal === 'true' || isGlobal === true;
             document.getElementById('newShiftLocation').value = (isR === 'true' || isR === true) ? '' : (loc || window.guessLocation(name, isSpecial === 'true' || isSpecial === true) || '七張車班');
-            window.toggleTimeInputs(); window.scrollTo({ top: 0, behavior: 'smooth' }); showToast("✏️ 已帶入上方準備編輯");
+            window.toggleTimeInputs(); 
+            window.scrollTo({ top: 0, behavior: 'smooth' }); 
+            showToast("✏️ 已帶入上方準備編輯");
         };
 
         window.deleteShiftType = (n) => { 
             const safeDocId = encodeURIComponent(n);
             window.customConfirm("刪除任務設定", `確定永久刪除「${n}」？`, async () => { 
                 await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftTypes', safeDocId)); 
-                if (n !== safeDocId && !n.includes('/')) { try { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftTypes', s.name)); } catch(e){} }
                 showToast("🗑️ 已刪除"); 
             });
         };
 
-        document.getElementById('newShiftIsSpecial').addEventListener('change', (e) => { if (e.target.checked && !document.getElementById('newShiftIsR').checked) document.getElementById('newShiftLocation').value = '特殊地點'; });
+        document.getElementById('newShiftIsSpecial')?.addEventListener('change', (e) => { 
+            if (e.target.checked && !document.getElementById('newShiftIsR').checked) document.getElementById('newShiftLocation').value = '特殊地點'; 
+        });
+
         window.toggleTimeInputs = () => {
-            const isR = document.getElementById('newShiftIsR').checked; const sInput = document.getElementById('newShiftStart'); const eInput = document.getElementById('newShiftEnd'); const lInput = document.getElementById('newShiftLocation');
+            const isR = document.getElementById('newShiftIsR').checked; 
+            const sInput = document.getElementById('newShiftStart'); 
+            const eInput = document.getElementById('newShiftEnd'); 
+            const lInput = document.getElementById('newShiftLocation');
             sInput.disabled = isR; eInput.disabled = isR; lInput.disabled = isR;
-            if (isR) { sInput.value = ''; eInput.value = ''; lInput.value = ''; sInput.classList.add('bg-gray-100', 'cursor-not-allowed', 'text-gray-400'); eInput.classList.add('bg-gray-100', 'cursor-not-allowed', 'text-gray-400'); lInput.classList.add('bg-gray-100', 'cursor-not-allowed', 'text-gray-400'); } 
-            else { sInput.classList.remove('bg-gray-100', 'cursor-not-allowed', 'text-gray-400'); eInput.classList.remove('bg-gray-100', 'cursor-not-allowed', 'text-gray-400'); lInput.classList.remove('bg-gray-100', 'cursor-not-allowed', 'text-gray-400'); if(lInput.value === '') lInput.value = '七張車班'; }
+            if (isR) { 
+                sInput.value = ''; eInput.value = ''; lInput.value = ''; 
+                sInput.classList.add('bg-gray-100', 'cursor-not-allowed', 'text-gray-400'); 
+                eInput.classList.add('bg-gray-100', 'cursor-not-allowed', 'text-gray-400'); 
+                lInput.classList.add('bg-gray-100', 'cursor-not-allowed', 'text-gray-400'); 
+            } else { 
+                sInput.classList.remove('bg-gray-100', 'cursor-not-allowed', 'text-gray-400'); 
+                eInput.classList.remove('bg-gray-100', 'cursor-not-allowed', 'text-gray-400'); 
+                lInput.classList.remove('bg-gray-100', 'cursor-not-allowed', 'text-gray-400'); 
+                if(lInput.value === '') lInput.value = '七張車班'; 
+            }
         };
 
         window.initDefaultRShifts = async () => {
             if(!window.currentUser) return;
-            const rShifts = ["R", "休8", "休8午", "休8夜", "事8", "病8", "補8", "家照8", "約休8早", "約休8午", "約補8午", "約補8早"];
+            const rShifts = ["R", "休8", "休8午", "休8夜", "事8", "病8", "補8", "家照8", "約休8早", "約休8午", "約補8午", "約補8早", "溫8"];
             for(let i=65; i<=90; i++) rShifts.push("R1" + String.fromCharCode(i));
-            showToast("⏳ 正在執行任務卡更新...");
-            for (let r of rShifts) { if(!window.customShifts[r]) { await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftTypes', encodeURIComponent(r)), { name: r, startTime: "", endTime: "", isRClass: true, isSpecial: false, location: "" }); } }
-            for (let key in window.customShifts) {
-                let s = window.customShifts[key]; const safeDocId = encodeURIComponent(s.name); let updatedData = { ...s };
-                if (s.isRClass && s.location !== "") updatedData.location = ""; else if (!s.isRClass && !s.location) updatedData.location = window.guessLocation(s.name, s.isSpecial);
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftTypes', safeDocId), updatedData);
-                if (s.name !== safeDocId && !s.name.includes('/')) { try { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftTypes', s.name)); } catch(e){} }
+            showToast("⏳ 正在執行通用任務卡更新...");
+            for (let r of rShifts) { 
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftTypes', encodeURIComponent(r)), { 
+                    name: r, startTime: "", endTime: "", isRClass: true, isSpecial: false, location: "", isGlobal: true 
+                }); 
             }
-            showToast("✅ 任務卡更新與地點升級完成！");
+            showToast("✅ 通用班型保護升級完成！");
         };
 
         window.renderShiftSettingsList = () => {
-            const el = document.getElementById('shiftSettingsList'); el.innerHTML = ''; const filterText = document.getElementById('newShiftName').value.trim().toLowerCase();
-            let shifts = Object.values(window.customShifts).sort((a, b) => a.name.localeCompare(b.name));
+            const el = document.getElementById('shiftSettingsList'); if(!el) return;
+            el.innerHTML = ''; const filterText = document.getElementById('newShiftName').value.trim().toLowerCase();
+            const currentVerId = window.selectedViewingVersionId || 'v-20260830';
+
+            const map = new Map();
+            Object.values(window.customShiftsGlobal).forEach(s => map.set(s.name, s));
+            Object.values(window.customShifts).forEach(s => {
+                if (s.versionId === currentVerId || (!s.versionId && currentVerId === 'v-20260830')) {
+                    map.set(s.name, s);
+                }
+            });
+
+            let shifts = Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
             if (filterText) shifts = shifts.filter(s => s.name.toLowerCase().includes(filterText));
             if (shifts.length === 0 && filterText) { el.innerHTML = '<p class="text-center text-gray-400 text-sm font-bold py-4">沒有找到相關的任務卡</p>'; return; }
 
             shifts.forEach(s => {
                 const d = document.createElement('div'); d.className = "bg-white p-4 rounded-2xl flex justify-between items-center shadow-sm border border-gray-100";
-                let badges = ""; if (s.isRClass) badges += `<span class="bg-gray-100 text-gray-500 text-[9px] px-2 py-0.5 rounded uppercase font-black ml-2">休假</span>`; if (s.isSpecial) badges += `<span class="bg-orange-100 text-orange-600 text-[9px] px-2 py-0.5 rounded uppercase font-black ml-2">特殊</span>`;
+                let badges = ""; 
+                if (s.isGlobal) badges += `<span class="bg-indigo-50 text-indigo-600 border border-indigo-100 text-[9px] px-2 py-0.5 rounded font-black ml-1.5">通用保護</span>`;
+                if (s.isRClass) badges += `<span class="bg-gray-100 text-gray-500 text-[9px] px-2 py-0.5 rounded uppercase font-black ml-1">休假</span>`; 
+                if (s.isSpecial) badges += `<span class="bg-orange-100 text-orange-600 text-[9px] px-2 py-0.5 rounded uppercase font-black ml-1">特殊</span>`;
+                
                 const timeDisp = s.isRClass ? "🛌 休假日 (無地點/時間)" : `🕒 ${s.startTime} - ${s.endTime} &nbsp;&nbsp;📍 ${s.location || window.guessLocation(s.name, s.isSpecial)}`;
-                d.innerHTML = `<div class="flex-1"><p class="font-black text-[#1b759a] text-lg flex items-center">${s.name} ${badges}</p><p class="text-[11px] text-gray-500 font-bold tracking-tighter mt-0.5">${timeDisp}</p></div>${window.isAdmin ? `<div class="flex items-center gap-2"><button onclick="window.editShiftType('${s.name.replace(/'/g, "\\'")}', '${s.startTime}', '${s.endTime}', ${s.isRClass}, ${s.isSpecial}, '${(s.location || '').replace(/'/g, "\\'")}')" class="p-2.5 text-blue-500 bg-blue-50 rounded-full active:scale-90 shadow-sm"><svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg></button><button onclick="window.deleteShiftType('${s.name.replace(/'/g, "\\'")}')" class="p-2.5 text-red-500 bg-red-50 rounded-full active:scale-90 shadow-sm"><svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button></div>` : ''}`;
+                d.innerHTML = `<div class="flex-1 min-w-0"><p class="font-black text-[#1b759a] text-lg flex items-center truncate">${s.name} ${badges}</p><p class="text-[11px] text-gray-500 font-bold tracking-tighter mt-0.5">${timeDisp}</p></div>${window.isAdmin ? `<div class="flex items-center gap-2"><button onclick="window.editShiftType('${s.name.replace(/'/g, "\\'")}', '${s.startTime}', '${s.endTime}', ${s.isRClass}, ${s.isSpecial}, '${(s.location || '').replace(/'/g, "\\'")}', ${s.isGlobal})" class="p-2.5 text-blue-500 bg-blue-50 rounded-full active:scale-90 shadow-sm"><svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg></button><button onclick="window.deleteShiftType('${s.name.replace(/'/g, "\\'")}')" class="p-2.5 text-red-500 bg-red-50 rounded-full active:scale-90 shadow-sm"><svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button></div>` : ''}`;
                 el.appendChild(d);
             });
         };
@@ -1769,14 +2593,16 @@
 
             for (let d = 1; d <= new Date(expData.year, expData.month, 0).getDate(); d++) {
                 const s = emp.shifts[d - 1] || { display: "X", isMissing: true }; let mainColor = "text-[#1b759a] bg-white";
+                const sInfo = window.getShiftDefinitionForDate(s.display, expData.year, expData.month, d);
                 if (s.isMissing) { mainColor = "text-gray-400 bg-gray-50 opacity-60"; }
                 else if (s.isHolidayWork) { mainColor = "text-orange-600 bg-orange-50 font-black"; }
-                else if (s.isLeave || (window.customShifts[s.display.split(' ')[0]] && window.customShifts[s.display.split(' ')[0]].isRClass)) { mainColor = "text-gray-400 bg-gray-100"; }
+                else if (s.isLeave || (sInfo && sInfo.isRClass)) { mainColor = "text-gray-400 bg-gray-100"; }
                 grid.innerHTML += `<div class="flex flex-col items-center pt-1 h-16 border-b border-r border-gray-200 ${mainColor}"><span class="text-[10px] font-black text-gray-400 mb-0.5">${d}</span><div class="text-[10px] leading-tight font-bold">${s.isMissing ? '-' : s.display}</div></div>`;
             }
             document.getElementById('exportResultArea').classList.remove('hidden'); document.getElementById('exportEmpId').blur(); showToast(`✅ 已載入 ${emp.name} 的班表`);
         };
 
+        // ========== 行事曆動態時間軸匯出 ==========
         window.generateICS = () => {
             if (!window.exportTargetEmp) return;
             const emp = window.exportTargetEmp; const sid = document.getElementById('exportCloudSchedules').value;
@@ -1796,7 +2622,7 @@
                 const shiftsToExport = shift.display.split(' ');
                 
                 shiftsToExport.forEach((singleShift, index) => {
-                    const shiftInfo = window.customShifts[singleShift];
+                    const shiftInfo = window.getShiftDefinitionForDate(singleShift, year, month, d);
                     if (shiftInfo && shiftInfo.isRClass) return;
 
                     const mm = month.toString().padStart(2, '0'); const dd = d.toString().padStart(2, '0'); const dateStr = `${year}${mm}${dd}`;
