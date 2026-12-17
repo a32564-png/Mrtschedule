@@ -44,7 +44,7 @@
     </div>
 
     <!-- 提示訊息 -->
-    <div id="toastMsg" class="fixed bottom-24 left-1/2 transform -translate-x-1/2 z-[110] hidden flex-col items-center w-11/12 max-w-sm pointer-events-none">
+    <div id="toastMsg" class="fixed bottom-24 left-1/2 transform -translate-x-1/2 z-[350] hidden flex-col items-center w-11/12 max-w-sm pointer-events-none">
         <div id="toastContent" class="bg-gray-800 text-white px-5 py-3 rounded-2xl shadow-2xl text-sm font-bold text-center w-full">提示訊息</div>
     </div>
 
@@ -628,11 +628,37 @@
                     <button onclick="window.createNewVersion()" class="w-full py-2.5 bg-[#1b759a] text-white rounded-xl text-xs font-bold shadow hover:bg-blue-700 active:scale-95 transition">新增版本資料夾</button>
                 </div>
 
-                <!-- 現有版本列表 -->
-                <div>
-                    <p class="text-[11px] text-gray-400 font-bold uppercase tracking-wider mb-2">現有版本列表</p>
-                    <div id="versionListContainer" class="space-y-2"></div>
-                </div>
+                <!-- 編輯現有版本區塊 (點擊編輯時顯示) -->
+<div id="versionEditBox" class="hidden bg-amber-50 p-4 rounded-2xl border border-amber-200 shadow-sm space-y-3">
+    <div class="flex justify-between items-center">
+        <p class="text-xs font-black text-amber-800">✏️ 編輯時刻表版本</p>
+        <button onclick="window.cancelEditVersion()" class="text-[11px] text-gray-500 font-bold underline">取消編輯</button>
+    </div>
+    <input type="hidden" id="verEditId">
+    <input type="text" id="verEditName" placeholder="版本名稱" class="w-full border border-amber-300 rounded-xl px-3 py-2 text-xs font-bold outline-none bg-white">
+    <div class="flex gap-2">
+        <div class="flex-1">
+            <label class="block text-[10px] font-bold text-gray-500 mb-0.5">生效起始日</label>
+            <input type="date" id="verEditStart" class="w-full border border-amber-300 rounded-xl px-2 py-1.5 text-xs font-bold outline-none bg-white">
+        </div>
+        <div class="flex-1">
+            <label class="block text-[10px] font-bold text-gray-500 mb-0.5">到期日</label>
+            <input type="date" id="verEditEnd" class="w-full border border-amber-300 rounded-xl px-2 py-1.5 text-xs font-bold outline-none bg-white">
+        </div>
+    </div>
+    <label class="flex items-center gap-1.5 text-xs font-bold text-gray-700 cursor-pointer">
+        <input type="checkbox" id="verEditContinual" onchange="document.getElementById('verEditEnd').disabled = this.checked; if(this.checked) document.getElementById('verEditEnd').value='';" class="w-4 h-4 text-amber-600 rounded">
+        持續使用中 (無明確到期日)
+    </label>
+    <button onclick="window.saveEditedVersion()" class="w-full py-2.5 bg-amber-600 text-white rounded-xl text-xs font-black shadow hover:bg-amber-700 active:scale-95 transition">儲存版本修改</button>
+</div>
+
+<!-- 現有版本列表 -->
+<div>
+    <p class="text-[11px] text-gray-400 font-bold uppercase tracking-wider mb-2">現有版本列表</p>
+    <div id="versionListContainer" class="space-y-2"></div>
+</div>
+
             </div>
             <div class="p-4 bg-white border-t border-gray-100 text-center">
                 <button onclick="window.closeVersionModal()" class="w-full py-3 bg-gray-100 text-gray-600 rounded-xl font-bold text-sm hover:bg-gray-200 active:scale-95 transition">關閉</button>
@@ -739,7 +765,7 @@
         </div>
     </div>
 
-    <div id="confirmModal" class="hidden fixed inset-0 bg-black/70 z-[100] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+    <div id="confirmModal" class="hidden fixed inset-0 bg-black/70 z-[300] flex items-center justify-center p-4 backdrop-blur-sm transition-opacity">
         <div class="bg-white rounded-3xl p-6 w-full max-w-xs shadow-2xl animate-modal">
             <h3 class="text-xl font-black text-red-500 mb-2 flex items-center gap-2">⚠️ <span id="confirmTitle">確認</span></h3>
             <p class="text-sm text-gray-600 mb-6 font-bold leading-relaxed" id="confirmMsg">確定要執行嗎？</p>
@@ -1001,19 +1027,14 @@
 
                 // 監聽時刻表版本庫
                 onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'shiftVersions'), (snap) => {
-                    window.shiftVersions = [];
-                    snap.forEach(d => window.shiftVersions.push({ id: d.id, ...d.data() }));
-                    
-                    // 預設版本若不存在自動補齊
-                    if (window.shiftVersions.length === 0) {
-                        const defaultVer = { id: 'v-20260830', name: '2026年8月改點版', startDate: '2026-08-30', endDate: '', isContinual: true, createdAt: Date.now() };
-                        setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftVersions', defaultVer.id), defaultVer);
-                        window.shiftVersions = [defaultVer];
-                    }
-
-                    window.shiftVersions.sort((a,b) => (b.startDate||'').localeCompare(a.startDate||''));
-                    window.renderVersionOptions();
-                });
+    window.shiftVersions = [];
+    snap.forEach(d => window.shiftVersions.push({ id: d.id, ...d.data() }));
+    window.shiftVersions.sort((a,b) => (b.startDate||'').localeCompare(a.startDate||''));
+    window.renderVersionOptions();
+    if (!document.getElementById('versionModal').classList.contains('hidden')) {
+        window.renderVersionModalList();
+    }
+});
 
                 // 監聽所有任務卡
                 onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'shiftTypes'), (snap) => {
@@ -1222,60 +1243,115 @@
             window.renderShiftSettingsList();
         };
 
-        window.openVersionModal = () => {
-            const container = document.getElementById('versionListContainer');
-            container.innerHTML = '';
-            window.shiftVersions.forEach(v => {
-                const item = document.createElement('div');
-                item.className = "p-3 bg-white border border-gray-200 rounded-xl flex justify-between items-center shadow-sm text-xs";
-                item.innerHTML = `
-                    <div>
-                        <p class="font-black text-gray-800">${v.name}</p>
-                        <p class="text-[10px] text-gray-500 font-bold">${v.startDate || '不限'} ~ ${v.isContinual ? '持續使用' : (v.endDate || '無')}</p>
-                    </div>
-                    <div class="flex items-center gap-1">
-                        <button onclick="window.deleteShiftVersion('${v.id}', '${v.name}')" class="px-2.5 py-1 text-red-600 bg-red-50 hover:bg-red-100 rounded-lg font-bold border border-red-200 active:scale-95 transition">🗑️ 刪除整版</button>
-                    </div>
-                `;
-                container.appendChild(item);
-            });
-            document.getElementById('versionModal').classList.remove('hidden');
-        };
-        window.closeVersionModal = () => document.getElementById('versionModal').classList.add('hidden');
+        window.renderVersionModalList = () => {
+    const container = document.getElementById('versionListContainer');
+    if (!container) return;
+    container.innerHTML = '';
+    if (window.shiftVersions.length === 0) {
+        container.innerHTML = '<p class="text-center text-gray-400 text-xs font-bold py-3">目前尚無任何版本，請於上方建立新版本</p>';
+        return;
+    }
+    window.shiftVersions.forEach(v => {
+        const item = document.createElement('div');
+        item.className = "p-3 bg-white border border-gray-200 rounded-xl flex justify-between items-center shadow-sm text-xs gap-2";
+        const safeName = (v.name || '').replace(/'/g, "\\'");
+        item.innerHTML = `
+            <div class="min-w-0 flex-1">
+                <p class="font-black text-gray-800 truncate">${v.name}</p>
+                <p class="text-[10px] text-gray-500 font-bold">${v.startDate || '不限'} ~ ${v.isContinual ? '持續使用' : (v.endDate || '未設定到期日')}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="window.startEditVersion('${v.id}')" class="px-2.5 py-1.5 text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg font-bold border border-amber-200 active:scale-95 transition">✏️ 編輯</button>
+                <button onclick="window.deleteShiftVersion('${v.id}', '${safeName}')" class="px-2.5 py-1.5 text-red-600 bg-red-50 hover:bg-red-100 rounded-lg font-bold border border-red-200 active:scale-95 transition">🗑️ 刪除</button>
+            </div>
+        `;
+        container.appendChild(item);
+    });
+};
 
-        window.createNewVersion = async () => {
-            const name = document.getElementById('verNewName').value.trim();
-            const start = document.getElementById('verNewStart').value;
-            const isCont = document.getElementById('verNewContinual').checked;
-            const end = isCont ? '' : document.getElementById('verNewEnd').value;
+window.openVersionModal = () => {
+    window.cancelEditVersion();
+    window.renderVersionModalList();
+    document.getElementById('versionModal').classList.remove('hidden');
+};
+window.closeVersionModal = () => {
+    window.cancelEditVersion();
+    document.getElementById('versionModal').classList.add('hidden');
+};
 
-            if(!name || !start) { showToast("❌ 請填寫版本名稱與生效日", true); return; }
+window.startEditVersion = (vId) => {
+    const v = window.shiftVersions.find(item => item.id === vId);
+    if (!v) return;
+    document.getElementById('verEditId').value = v.id;
+    document.getElementById('verEditName').value = v.name || '';
+    document.getElementById('verEditStart').value = v.startDate || '';
+    const isCont = !!v.isContinual;
+    document.getElementById('verEditContinual').checked = isCont;
+    const endInput = document.getElementById('verEditEnd');
+    endInput.disabled = isCont;
+    endInput.value = isCont ? '' : (v.endDate || '');
+    document.getElementById('versionEditBox').classList.remove('hidden');
+};
 
-            const vId = 'v-' + start.replace(/-/g, '');
-            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftVersions', vId), {
-                name, startDate: start, endDate: end, isContinual: isCont, createdAt: Date.now()
-            });
+window.cancelEditVersion = () => {
+    const box = document.getElementById('versionEditBox');
+    if (box) box.classList.add('hidden');
+};
 
-            document.getElementById('verNewName').value = '';
-            document.getElementById('verNewStart').value = '';
-            document.getElementById('verNewEnd').value = '';
-            showToast("✅ 已建立新時刻表版本！");
-            window.openVersionModal();
-        };
+window.saveEditedVersion = async () => {
+    const vId = document.getElementById('verEditId').value;
+    const name = document.getElementById('verEditName').value.trim();
+    const start = document.getElementById('verEditStart').value;
+    const isCont = document.getElementById('verEditContinual').checked;
+    const end = isCont ? '' : document.getElementById('verEditEnd').value;
 
-        window.deleteShiftVersion = (vId, vName) => {
-            window.customConfirm("整版刪除", `確定刪除【${vName}】？\n注意：通用班型 (如溫8、休8、R班) 受永久保護，絕不被刪除！`, async () => {
-                for (let key in window.customShifts) {
-                    const s = window.customShifts[key];
-                    if (s.versionId === vId && !s.isGlobal) {
-                        try { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftTypes', encodeURIComponent(s.name))); } catch(e){}
-                    }
-                }
-                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftVersions', vId));
-                showToast(`🗑️ 已刪除【${vName}】`);
-                window.openVersionModal();
-            });
-        };
+    if (!name || !start) { showToast("❌ 請填寫版本名稱與生效起始日", true); return; }
+    if (!isCont && !end) { showToast("❌ 未勾選持續使用時，請填寫到期日", true); return; }
+    if (!isCont && end < start) { showToast("❌ 到期日不可早於生效起始日", true); return; }
+
+    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftVersions', vId), {
+        name, startDate: start, endDate: end, isContinual: isCont, updatedAt: Date.now()
+    }, { merge: true });
+
+    window.cancelEditVersion();
+    showToast("✅ 版本資訊已更新！");
+};
+
+window.createNewVersion = async () => {
+    const name = document.getElementById('verNewName').value.trim();
+    const start = document.getElementById('verNewStart').value;
+    const isCont = document.getElementById('verNewContinual').checked;
+    const end = isCont ? '' : document.getElementById('verNewEnd').value;
+    if(!name || !start) { showToast("❌ 請填寫版本名稱與生效日", true); return; }
+    if (!isCont && !end) { showToast("❌ 未勾選持續使用時，請填寫到期日", true); return; }
+    const vId = 'v-' + start.replace(/-/g, '') + '-' + Date.now().toString().slice(-4);
+    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftVersions', vId), {
+        name, startDate: start, endDate: end, isContinual: isCont, createdAt: Date.now()
+    });
+    document.getElementById('verNewName').value = '';
+    document.getElementById('verNewStart').value = '';
+    document.getElementById('verNewEnd').value = '';
+    showToast("✅ 已建立新時刻表版本！");
+};
+
+window.deleteShiftVersion = (vId, vName) => {
+    window.customConfirm("整版刪除", `確定刪除【${vName}】？\n注意：通用班型 (如溫8、休8、R班) 受永久保護，絕不被刪除！`, async () => {
+        // 1. 先從畫面移除並立刻重畫列表
+        window.shiftVersions = window.shiftVersions.filter(v => v.id !== vId);
+        window.renderVersionModalList();
+        window.renderVersionOptions();
+
+        // 2. 刪除雲端版本與該版本非通用任務卡
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftVersions', vId));
+        for (let key in window.customShifts) {
+            const s = window.customShifts[key];
+            if (s.versionId === vId && !s.isGlobal) {
+                try { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftTypes', encodeURIComponent(s.name))); } catch(e){}
+            }
+        }
+        showToast(`🗑️ 已刪除【${vName}】`);
+    });
+};
 
         // ========== ⚡ 任務卡批量文字快速匯入邏輯 ==========
         window.openBatchImportModal = () => {
@@ -1391,30 +1467,38 @@
         };
 
         window.commitBatchImport = async () => {
-            const targetVerId = document.getElementById('batchTargetVersion').value;
-            const toCommit = window.parsedBatchShifts.filter(i => i.selected);
+    const targetVerId = document.getElementById('batchTargetVersion').value;
+    const toCommit = window.parsedBatchShifts.filter(i => i.selected);
+    if (toCommit.length === 0) { showToast("⚠️ 未勾選任何欲匯入的項目", true); return; }
 
-            if (toCommit.length === 0) { showToast("⚠️ 未勾選任何欲匯入的項目", true); return; }
+    const btn = document.querySelector('#batchPreviewStep button[onclick="window.commitBatchImport()"]');
+    const origText = btn ? btn.innerText : "確認批量寫入雲端";
+    if (btn) { btn.disabled = true; btn.innerText = "⏳ 儲存中..."; }
+    showToast(`⏳ 正在儲存 ${toCommit.length} 筆任務卡...`);
 
-            showToast(`⏳ 正在寫入 ${toCommit.length} 筆任務卡...`);
+    try {
+        for (let item of toCommit) {
+            const safeDocId = encodeURIComponent(item.name);
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftTypes', safeDocId), {
+                name: item.name,
+                startTime: item.start,
+                endTime: item.end,
+                location: item.loc,
+                isRClass: false,
+                isSpecial: false,
+                versionId: targetVerId,
+                isGlobal: false
+            });
+        }
+        showToast(`✅ 儲存完成！共寫入 ${toCommit.length} 筆任務卡`);
+        window.closeBatchImportModal();
+    } catch (err) {
+        showToast("❌ 儲存失敗，請稍後再試", true);
+    } finally {
+        if (btn) { btn.disabled = false; btn.innerText = origText; }
+    }
+};
 
-            for (let item of toCommit) {
-                const safeDocId = encodeURIComponent(item.name);
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'shiftTypes', safeDocId), {
-                    name: item.name,
-                    startTime: item.start,
-                    endTime: item.end,
-                    location: item.loc,
-                    isRClass: false,
-                    isSpecial: false,
-                    versionId: targetVerId,
-                    isGlobal: false
-                });
-            }
-
-            showToast(`🎉 成功匯入 ${toCommit.length} 筆任務卡至雲端！`);
-            window.closeBatchImportModal();
-        };
 
         window.handleMonthSelect = () => {
             const sid = document.getElementById('mainScheduleSelect').value;
